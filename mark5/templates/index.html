@@ -1,0 +1,742 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>IPOWatch Intelligence</title>
+  <meta name="description" content="Multi-source Indian IPO intelligence terminal: GMP forecast accuracy, subscription, anchors, fundamentals and listing performance.">
+  <script>
+    (function () {
+      try {
+        var t = localStorage.getItem("ipowatch-theme");
+        if (t === "light" || t === "dark") document.documentElement.setAttribute("data-theme", t);
+      } catch (e) {}
+    })();
+  </script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+  <link rel="stylesheet" href="/static/css/style.css">
+</head>
+<body>
+
+  <!-- ============================== TOP BAR ============================== -->
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="brand" href="/" aria-label="IPOWatch Intelligence home">
+        <span class="brand-mark"><i class="fa-solid fa-chart-line"></i></span>
+        <span class="brand-text">
+          <span class="brand-name">IPOWatch <strong>Intelligence</strong></span>
+          <span class="brand-sub">Indian primary-market terminal &middot; MARK5</span>
+        </span>
+      </a>
+
+      <div class="mode-switch" role="tablist" aria-label="Exploration mode">
+        <button class="mode-btn active" id="btn-mode-company" role="tab">
+          <i class="fa-solid fa-building"></i><span>Company-First</span><small>Features in companies</small>
+        </button>
+        <button class="mode-btn" id="btn-mode-market" role="tab">
+          <i class="fa-solid fa-layer-group"></i><span>Market Comparison</span><small>Companies in features</small>
+        </button>
+      </div>
+
+      <div class="topbar-actions">
+        <button class="icon-btn" id="btn-theme-toggle" title="Toggle light / dark theme" aria-label="Toggle theme">
+          <i class="fa-solid fa-moon" id="theme-icon"></i>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- ============================ FEED STATUS ============================ -->
+  <div class="feedbar">
+    <div class="feedbar-inner">
+      <div class="feed-status">
+        <span class="pulse-dot" aria-hidden="true"></span>
+        <span class="feed-label">Live feed</span>
+        <span class="feed-sources">Chittorgarh &middot; InvestorGain &middot; IPOWatch &middot; IPOPremium &middot; NSE/BSE listing data</span>
+        <span class="feed-time" id="live-last-crawled">Sync: active</span>
+      </div>
+      <div class="feed-actions">
+        <button class="btn btn-ghost-green" id="btn-open-sheets-sync" title="Sync Regulatory Variances, Timeline, or Prospectus Links from Google Sheets / CSV">
+          <i class="fa-solid fa-table-cells"></i> Google Sheets / CSV Sync
+        </button>
+        <button class="btn btn-primary" id="btn-trigger-crawl" title="Run the live crawler to pull the latest IPO data, GMP quotes and listing prices">
+          <i class="fa-solid fa-arrows-rotate" id="crawl-spinner-icon"></i> Re-Crawl Live Market Data
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <main class="container">
+
+    <!-- ================================================================= -->
+    <!-- MODE 1: COMPANY-FIRST ("Features in Companies")                    -->
+    <!-- ================================================================= -->
+    <div id="mode-company-container" class="mode-view active">
+
+      <!-- View 1A: Directory -->
+      <div id="company-directory-view" class="sub-view active">
+
+        <section class="hero">
+          <div class="hero-head">
+            <div>
+              <h1>Primary market overview</h1>
+              <p class="lede">Every offering on the Indian mainboard &amp; SME calendar, with grey-market forecasts checked against real listing prices.</p>
+            </div>
+          </div>
+          <div class="kpi-grid" id="overview-kpis">
+            <div class="kpi skeleton"></div><div class="kpi skeleton"></div><div class="kpi skeleton"></div>
+            <div class="kpi skeleton"></div><div class="kpi skeleton"></div>
+          </div>
+          <div class="overview-grid">
+            <div class="panel panel-chart">
+              <div class="panel-head">
+                <div>
+                  <h3>Listing-day gain vs grey-market forecast</h3>
+                  <p class="panel-sub" id="overview-listing-sub">Real NSE/BSE opening price against the average GMP-implied gain, recent listings</p>
+                </div>
+                <div class="legend" id="legend-listing"></div>
+              </div>
+              <div class="chart-box chart-tall"><canvas id="chart-overview-listings" aria-label="Listing gain vs GMP forecast chart" role="img"></canvas></div>
+            </div>
+            <div class="panel panel-side">
+              <div class="panel-head">
+                <div>
+                  <h3>Forecast accuracy leaderboard</h3>
+                  <p class="panel-sub">Mean absolute error of each GMP platform's last quote vs the real listing gain (lower is better)</p>
+                </div>
+              </div>
+              <div id="overview-leaderboard" class="leaderboard"></div>
+              <div class="panel-head panel-head-tight">
+                <h3>Coming up</h3>
+              </div>
+              <ul class="event-list" id="overview-events"></ul>
+            </div>
+          </div>
+        </section>
+
+        <div class="section-header">
+          <div>
+            <h2><i class="fa-solid fa-list-check"></i> IPO Directory</h2>
+            <p class="section-desc">Upcoming at the top, live books in the middle, listed offerings at the bottom. Select any company to open its intelligence cockpit.</p>
+          </div>
+          <div class="toolbar">
+            <div class="chip-group" id="directory-segment-filter" role="group" aria-label="Segment filter">
+              <button class="chip active" data-seg="all">All</button>
+              <button class="chip" data-seg="Mainboard">Mainboard</button>
+              <button class="chip" data-seg="SME">SME</button>
+            </div>
+            <div class="search-box">
+              <i class="fa-solid fa-magnifying-glass"></i>
+              <input type="text" id="company-search-input" placeholder="Search company, ticker or sector&hellip;" aria-label="Search offerings">
+            </div>
+          </div>
+        </div>
+
+        <div class="status-section" id="section-upcoming">
+          <div class="status-section-header status-upcoming">
+            <span class="status-icon"><i class="fa-solid fa-rocket"></i></span>
+            <h3>Upcoming &amp; Ready for IPO <span class="status-count" id="count-upcoming">(0)</span></h3>
+            <span class="status-tip">Bidding opens shortly &middot; prospectus &amp; GMP active</span>
+          </div>
+          <div class="table-card">
+            <table class="data-table t-upcoming-open">
+              <thead>
+                <tr>
+                  <th class="col-company">Company &amp; Symbol</th>
+                  <th class="col-sector">Sector</th>
+                  <th class="col-segment">Segment</th>
+                  <th class="col-price num">Price Band (₹)</th>
+                  <th class="col-size num">Issue Size (₹ Cr)</th>
+                  <th class="col-structure">Issue Structure</th>
+                  <th class="col-date">Open Date</th>
+                  <th class="col-gmp">Avg GMP Est.</th>
+                  <th class="col-action"></th>
+                </tr>
+              </thead>
+              <tbody id="tbody-upcoming">
+                <tr><td colspan="9" class="loading">Loading upcoming offerings&hellip;</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="status-section" id="section-open">
+          <div class="status-section-header status-open">
+            <span class="status-icon"><i class="fa-solid fa-circle-dot"></i></span>
+            <h3>Currently Open for Bidding <span class="status-count" id="count-open">(0)</span></h3>
+            <span class="status-tip">Active bidding window &middot; subscription influx</span>
+          </div>
+          <div class="table-card">
+            <table class="data-table t-upcoming-open">
+              <thead>
+                <tr>
+                  <th class="col-company">Company &amp; Symbol</th>
+                  <th class="col-sector">Sector</th>
+                  <th class="col-segment">Segment</th>
+                  <th class="col-price num">Price Band (₹)</th>
+                  <th class="col-size num">Issue Size (₹ Cr)</th>
+                  <th class="col-structure">Issue Structure</th>
+                  <th class="col-date">Closing Date</th>
+                  <th class="col-bids">Total Bids</th>
+                  <th class="col-gmp">Avg GMP Est.</th>
+                  <th class="col-action"></th>
+                </tr>
+              </thead>
+              <tbody id="tbody-open">
+                <tr><td colspan="10" class="loading">Loading active offerings&hellip;</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="status-section" id="section-completed">
+          <div class="status-section-header status-completed">
+            <span class="status-icon"><i class="fa-solid fa-flag-checkered"></i></span>
+            <h3>Completed &amp; Listed IPOs <span class="status-count" id="count-completed">(0)</span></h3>
+            <span class="status-tip" id="completed-window-tip">Secondary market traded &middot; real listing price discovered</span>
+          </div>
+          <div class="table-card">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Company &amp; Symbol</th>
+                  <th>Sector</th>
+                  <th>Segment</th>
+                  <th class="num">Issue Price (₹)</th>
+                  <th>Listing Date</th>
+                  <th class="num">Listing Open (₹)</th>
+                  <th>Day 1 Return</th>
+                  <th>GMP Forecast</th>
+                  <th class="num">Issue Size (₹ Cr)</th>
+                  <th></th>
+                </tr>
+              </thead>
+              <tbody id="tbody-completed">
+                <tr><td colspan="10" class="loading">Loading completed offerings&hellip;</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- View 1B: Company Cockpit -->
+      <div id="company-cockpit-view" class="sub-view">
+        <div class="cockpit-top-bar">
+          <button class="btn btn-quiet" id="btn-back-to-directory">
+            <i class="fa-solid fa-arrow-left"></i> All companies
+          </button>
+          <div class="company-header-info">
+            <div class="company-title-row">
+              <h2 id="cockpit-company-name">Company Name</h2>
+              <span class="badge badge-purple mono" id="cockpit-symbol">SYMBOL</span>
+              <span class="badge" id="cockpit-board-badge">MAINBOARD</span>
+              <span class="badge" id="cockpit-status-badge">Status</span>
+            </div>
+            <p class="company-meta-line" id="cockpit-meta-line"></p>
+          </div>
+        </div>
+
+        <div class="company-metrics-strip" id="cockpit-metrics-strip">
+          <div class="metric-pill"><div class="metric-lbl">Price band</div><div class="metric-val" id="metric-price-band">--</div></div>
+          <div class="metric-pill"><div class="metric-lbl">Lot size</div><div class="metric-val" id="metric-lot-size">--</div></div>
+          <div class="metric-pill"><div class="metric-lbl">Issue size</div><div class="metric-val" id="metric-issue-size">--</div></div>
+          <div class="metric-pill"><div class="metric-lbl">Fresh / OFS</div><div class="metric-val" id="metric-fresh-ofs">--</div></div>
+          <div class="metric-pill"><div class="metric-lbl">Bidding dates</div><div class="metric-val" id="metric-dates">--</div></div>
+          <div class="metric-pill metric-accent"><div class="metric-lbl" id="metric-outcome-lbl">Avg GMP</div><div class="metric-val" id="metric-outcome">--</div></div>
+        </div>
+
+        <div class="feature-selection-bar">
+          <div class="feature-tabs" role="tablist">
+            <button class="feat-tab-btn active" data-feat="feat-gmp"><i class="fa-solid fa-fire-flame-curved"></i> Multi-Source GMP &amp; Accuracy</button>
+            <button class="feat-tab-btn" data-feat="feat-diffs"><i class="fa-solid fa-scale-balanced"></i> Regulatory Variance</button>
+            <button class="feat-tab-btn" data-feat="feat-timeline"><i class="fa-solid fa-calendar-days"></i> Timeline &amp; Lock-in</button>
+            <button class="feat-tab-btn" data-feat="feat-media"><i class="fa-solid fa-folder-open"></i> Prospectus &amp; Media</button>
+            <button class="feat-tab-btn" data-feat="feat-analytics"><i class="fa-solid fa-chart-pie"></i> Analytics &amp; Allocations</button>
+            <button class="feat-tab-btn" data-feat="feat-fundamentals"><i class="fa-solid fa-building-columns"></i> Fundamentals</button>
+          </div>
+        </div>
+
+        <div class="feature-panes-wrapper">
+
+          <!-- Feature 1: GMP + accuracy -->
+          <div id="feat-gmp" class="feat-pane active">
+            <div class="insight-banner banner-cyan">
+              <i class="fa-solid fa-bolt"></i>
+              <div>
+                <h3>Multi-source GMP with an integrated reliability benchmark</h3>
+                <p>Grey Market Premium quotes from each platform, next to that platform's historical <strong>mean absolute error</strong> and bias against real listing prices. Click a platform name for its full forensics.</p>
+              </div>
+            </div>
+            <div class="table-card">
+              <table class="data-table" id="cockpit-gmp-table">
+                <thead>
+                  <tr>
+                    <th>Tracking Platform</th>
+                    <th class="num">Quoted GMP (₹)</th>
+                    <th class="num">Est. Listing Price</th>
+                    <th>Est. Gain (%)</th>
+                    <th>Market Sentiment</th>
+                    <th class="num">Platform Hist. MAE</th>
+                    <th>Prediction Bias</th>
+                    <th>Reliability Verdict</th>
+                  </tr>
+                </thead>
+                <tbody id="cockpit-gmp-tbody"></tbody>
+              </table>
+            </div>
+
+            <div class="grid-2">
+              <div class="panel panel-chart">
+                <div class="panel-head">
+                  <div>
+                    <h3>GMP trajectory</h3>
+                    <p class="panel-sub" id="gmp-trend-sub">Day-by-day grey-market premium published by InvestorGain</p>
+                  </div>
+                  <div class="legend" id="legend-gmp-trend"></div>
+                </div>
+                <div class="chart-box"><canvas id="chart-gmp-trend" role="img" aria-label="GMP trend chart"></canvas></div>
+              </div>
+              <div class="panel panel-chart">
+                <div class="panel-head">
+                  <div>
+                    <h3 id="gmp-verdict-title">Forecast vs reality</h3>
+                    <p class="panel-sub" id="gmp-verdict-sub">Each platform's implied listing gain against the real opening gain</p>
+                  </div>
+                </div>
+                <div class="chart-box"><canvas id="chart-gmp-verdict" role="img" aria-label="Platform forecast vs actual chart"></canvas></div>
+              </div>
+            </div>
+
+            <div class="inline-scoreboard-toggle-bar">
+              <button class="btn-toggle-inline-scoreboard" id="btn-toggle-inline-scoreboard" onclick="toggleInlineScoreboard()">
+                <i class="fa-solid fa-chart-line"></i>
+                <span id="toggle-scoreboard-btn-text">View Platform Forecast Accuracy Benchmark</span>
+                <i class="fa-solid fa-chevron-down" id="toggle-scoreboard-chevron"></i>
+              </button>
+            </div>
+
+            <div id="inline-scoreboard-wrapper" class="inline-scoreboard-wrapper" style="display: none;">
+              <div class="insight-banner banner-cyan">
+                <i class="fa-solid fa-bullseye"></i>
+                <div>
+                  <h3>Platform forecast accuracy benchmark &amp; reliability index</h3>
+                  <p>Every platform's last pre-listing GMP is converted to an implied gain and compared with the real NSE/BSE opening gain of the same IPO.</p>
+                </div>
+              </div>
+              <div class="table-card">
+                <table class="data-table" id="cockpit-scoreboard-table">
+                  <thead>
+                    <tr>
+                      <th>Rank</th><th>Platform Name</th><th class="num">Sample Size</th><th class="num">Mean Absolute Error (MAE)</th>
+                      <th class="num">Min Error</th><th class="num">Max Error</th><th>Overestimation Bias</th><th>Underestimation Bias</th>
+                      <th class="num">Direction Hit Rate</th><th>Verdict</th>
+                    </tr>
+                  </thead>
+                  <tbody id="cockpit-scoreboard-tbody"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+
+          <!-- Feature 2: Regulatory variance -->
+          <div id="feat-diffs" class="feat-pane">
+            <div class="insight-banner banner-blue split">
+              <div class="banner-main">
+                <i class="fa-solid fa-file-shield"></i>
+                <div>
+                  <h3>Regulatory variance tracker (DRHP vs RHP after SEBI review)</h3>
+                  <p>Side-by-side inspection of changes made after SEBI review for <strong id="diff-company-label">this company</strong>: capital restructuring, promoter OFS adjustments and revised disclosures.</p>
+                </div>
+              </div>
+              <button class="btn btn-sync" onclick="openSheetsModal('regulatory_variances')"><i class="fa-solid fa-table-cells"></i> Edit in Google Sheets / CSV</button>
+            </div>
+            <div class="diff-grid" id="cockpit-diff-container"></div>
+          </div>
+
+          <!-- Feature 3: Timeline -->
+          <div id="feat-timeline" class="feat-pane">
+            <div class="insight-banner split">
+              <div class="banner-main">
+                <i class="fa-solid fa-timeline"></i>
+                <div>
+                  <h3>Lifecycle milestones &amp; institutional lock-in expiry</h3>
+                  <p>Offering milestones and the 30-day / 90-day anchor lock-in releases that can create secondary-market selling pressure.</p>
+                </div>
+              </div>
+              <button class="btn btn-sync" onclick="openSheetsModal('timeline_lockin')"><i class="fa-solid fa-table-cells"></i> Edit in Google Sheets / CSV</button>
+            </div>
+            <div class="timeline-card" id="cockpit-timeline-card"></div>
+          </div>
+
+          <!-- Feature 4: Prospectus & media -->
+          <div id="feat-media" class="feat-pane">
+            <div class="insight-banner banner-cyan split">
+              <div class="banner-main">
+                <i class="fa-solid fa-folder-closed"></i>
+                <div>
+                  <h3>Official filings &amp; multi-modal media repository</h3>
+                  <p>SEBI filings, DRHP / RHP documents, anchor allocation, statutory audio-visual presentations and analyst coverage.</p>
+                </div>
+              </div>
+              <button class="btn btn-sync" onclick="openSheetsModal('prospectus_media_links')"><i class="fa-solid fa-table-cells"></i> Edit in Google Sheets / CSV</button>
+            </div>
+            <div id="cockpit-media-container"></div>
+          </div>
+
+          <!-- Feature 5: Analytics -->
+          <div id="feat-analytics" class="feat-pane">
+            <div class="insight-banner">
+              <i class="fa-solid fa-chart-column"></i>
+              <div>
+                <h3>Capital structure, allocations &amp; price discovery</h3>
+                <p>Investor quotas, named anchor allotments, the bidding curve, category-wise demand and the real listing-day trading range.</p>
+              </div>
+            </div>
+            <div id="cockpit-analytics-container"></div>
+          </div>
+
+          <!-- Feature 6: Fundamentals (new in MARK5) -->
+          <div id="feat-fundamentals" class="feat-pane">
+            <div class="insight-banner banner-blue">
+              <i class="fa-solid fa-building-columns"></i>
+              <div>
+                <h3>Company fundamentals from the offer document</h3>
+                <p>Restated financials, key performance indicators, valuation, shareholding, objects of the issue and broker sentiment, scraped from the live dossier.</p>
+              </div>
+            </div>
+            <div id="cockpit-fundamentals-container"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ================================================================= -->
+    <!-- MODE 2: MARKET COMPARISON ("Companies in Features")                -->
+    <!-- ================================================================= -->
+    <div id="mode-market-container" class="mode-view">
+
+      <nav class="market-tabs-nav" role="tablist">
+        <button class="market-tab-btn active" data-mtab="mtab-gmp"><i class="fa-solid fa-fire-flame-curved"></i> GMP Heatmap</button>
+        <button class="market-tab-btn" data-mtab="mtab-scoreboard"><i class="fa-solid fa-bullseye"></i> Forecast Accuracy</button>
+        <button class="market-tab-btn" data-mtab="mtab-diffs"><i class="fa-solid fa-scale-balanced"></i> Regulatory Variance</button>
+        <button class="market-tab-btn" data-mtab="mtab-timeline"><i class="fa-solid fa-calendar-days"></i> Timeline &amp; Lock-in</button>
+        <button class="market-tab-btn" data-mtab="mtab-repository"><i class="fa-solid fa-folder-open"></i> Prospectus &amp; Media</button>
+        <button class="market-tab-btn" data-mtab="mtab-reports"><i class="fa-solid fa-chart-pie"></i> Analytics &amp; Reports</button>
+      </nav>
+
+      <section id="mtab-gmp" class="market-pane active">
+        <div class="section-header">
+          <div>
+            <h2><i class="fa-solid fa-fire"></i> Cross-company multi-source GMP heatmap</h2>
+            <p class="section-desc">Implied listing gain from each platform's latest quote. Wide disagreement between platforms is flagged. Click a platform to open its accuracy forensics, or a company to open its cockpit.</p>
+          </div>
+          <div class="chip-group" id="heatmap-status-filter" role="group" aria-label="Status filter">
+            <button class="chip active" data-status="all">All</button>
+            <button class="chip" data-status="Upcoming">Upcoming</button>
+            <button class="chip" data-status="Open">Open</button>
+            <button class="chip" data-status="Completed">Completed</button>
+          </div>
+        </div>
+        <div class="heatmap-legend" id="heatmap-legend"></div>
+        <div class="table-card heatmap-matrix-card">
+          <table class="data-table heatmap-matrix" id="market-gmp-matrix"></table>
+        </div>
+        <div class="heatmap-grid" id="market-gmp-container"></div>
+      </section>
+
+      <section id="mtab-scoreboard" class="market-pane">
+        <div class="insight-banner banner-cyan">
+          <i class="fa-solid fa-crosshairs"></i>
+          <div>
+            <h3>Predictive accuracy benchmark &amp; source reliability index</h3>
+            <p>Each platform's last GMP before listing, converted to an implied gain, against the real opening gain on NSE / BSE. MAE is in percentage points; signed bias shows whether a platform runs hot or cold.</p>
+          </div>
+        </div>
+        <div class="grid-2">
+          <div class="panel panel-chart">
+            <div class="panel-head">
+              <div><h3>Predicted vs actual listing gain</h3><p class="panel-sub">Each dot is one IPO quoted by one platform; points on the diagonal were perfect forecasts</p></div>
+              <div class="legend" id="legend-scatter"></div>
+            </div>
+            <div class="chart-box chart-tall"><canvas id="chart-accuracy-scatter" role="img" aria-label="Predicted vs actual scatter"></canvas></div>
+          </div>
+          <div class="panel panel-chart">
+            <div class="panel-head">
+              <div><h3>Error profile by platform</h3><p class="panel-sub">Mean absolute error, percentage points (hover for bias and hit rate)</p></div>
+            </div>
+            <div class="chart-box chart-tall"><canvas id="chart-accuracy-mae" role="img" aria-label="MAE by platform"></canvas></div>
+          </div>
+        </div>
+        <div class="table-card">
+          <table class="data-table" id="market-scoreboard-table">
+            <thead>
+              <tr>
+                <th>Rank</th><th>Platform Source</th><th class="num">Sample Size</th><th class="num">Mean Absolute Error (MAE)</th>
+                <th class="num">Min Error</th><th class="num">Max Error</th><th>Overestimation Bias</th><th>Underestimation Bias</th>
+                <th class="num">Signed Bias</th><th class="num">Direction Hit Rate</th><th>Reliability Index</th>
+              </tr>
+            </thead>
+            <tbody id="market-scoreboard-tbody"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <section id="mtab-diffs" class="market-pane">
+        <div class="insight-banner banner-blue">
+          <i class="fa-solid fa-file-shield"></i>
+          <div>
+            <h3>Cross-offering prospectus variance surveillance</h3>
+            <p>Source tree of post-filing adjustments between the draft (DRHP) and approved (RHP) prospectus across mainboard &amp; SME offerings.</p>
+          </div>
+        </div>
+        <div class="notebooklm-container" id="diffs-notebooklm-wrapper">
+          <div class="notebooklm-sidebar">
+            <div class="notebooklm-sidebar-header">
+              <span class="nlm-sidebar-title"><i class="fa-solid fa-scale-balanced"></i> Issuer filings</span>
+              <div class="chip-group small" id="diffs-segment-filter-group">
+                <button class="chip btn-segment-filter active" data-filter="all">All</button>
+                <button class="chip btn-segment-filter" data-filter="Mainboard">Mainboard</button>
+                <button class="chip btn-segment-filter" data-filter="SME">SME</button>
+              </div>
+            </div>
+            <div class="notebooklm-search-box">
+              <i class="fa-solid fa-magnifying-glass"></i>
+              <input type="text" id="diffs-search-input" placeholder="Search issuer variances&hellip;">
+            </div>
+            <div class="notebooklm-company-list" id="diffs-company-source-list"></div>
+          </div>
+          <div class="notebooklm-canvas">
+            <div class="notebooklm-canvas-header" id="diffs-canvas-header"></div>
+            <div class="notebooklm-tree-stage" id="diffs-tree-stage"></div>
+          </div>
+        </div>
+      </section>
+
+      <section id="mtab-timeline" class="market-pane">
+        <div class="section-header">
+          <div>
+            <h2><i class="fa-solid fa-timeline"></i> Lifecycle milestones &amp; lock-in expiry schedule</h2>
+            <p class="section-desc">Bidding windows, listings and 30 / 90-day anchor unlocks across every offering, on one calendar.</p>
+          </div>
+        </div>
+        <div class="panel gantt-panel">
+          <div class="gantt-legend">
+            <span><i class="g-swatch g-bid"></i> Bidding window</span>
+            <span><i class="g-swatch g-wait"></i> Allotment &rarr; listing</span>
+            <span><i class="g-dot g-list"></i> Listing day</span>
+            <span><i class="g-dot g-30"></i> 30-day anchor unlock</span>
+            <span><i class="g-dot g-90"></i> 90-day anchor unlock</span>
+            <span><i class="g-today"></i> Today</span>
+          </div>
+          <div class="gantt" id="market-gantt"></div>
+        </div>
+        <div class="timeline-container" id="market-timeline-container"></div>
+      </section>
+
+      <section id="mtab-repository" class="market-pane">
+        <div class="section-header">
+          <div>
+            <h2><i class="fa-solid fa-folder-closed"></i> Prospectus &amp; executive media repository</h2>
+            <p class="section-desc">Source tree of filings, statutory AV presentations and analyst media, with links synced from Excel.</p>
+          </div>
+        </div>
+        <div class="notebooklm-container" id="repo-notebooklm-wrapper">
+          <div class="notebooklm-sidebar">
+            <div class="notebooklm-sidebar-header">
+              <span class="nlm-sidebar-title"><i class="fa-solid fa-layer-group"></i> Offering sources</span>
+              <div class="chip-group small" id="repo-segment-filter-group">
+                <button class="chip btn-segment-filter active" data-filter="all">All</button>
+                <button class="chip btn-segment-filter" data-filter="Mainboard">Mainboard</button>
+                <button class="chip btn-segment-filter" data-filter="SME">SME</button>
+              </div>
+            </div>
+            <div class="notebooklm-search-box">
+              <i class="fa-solid fa-magnifying-glass"></i>
+              <input type="text" id="repo-search-input" placeholder="Search company in sources&hellip;">
+            </div>
+            <div class="notebooklm-company-list" id="repo-company-source-list"></div>
+          </div>
+          <div class="notebooklm-canvas">
+            <div class="notebooklm-canvas-header" id="repo-canvas-header"></div>
+            <div class="notebooklm-tree-stage" id="repo-tree-stage"></div>
+          </div>
+        </div>
+      </section>
+
+      <section id="mtab-reports" class="market-pane">
+        <div class="section-header">
+          <div>
+            <h2><i class="fa-solid fa-chart-column"></i> Analytical reports &amp; aggregations engine</h2>
+            <p class="section-desc">Multi-table SQL aggregations, database views and a cross-engine MongoDB pipeline, each with its query and result.</p>
+          </div>
+        </div>
+        <div class="reports-selector">
+          <button class="rep-btn active" data-rep="1"><i class="fa-solid fa-industry"></i> Sector capital</button>
+          <button class="rep-btn" data-rep="2"><i class="fa-solid fa-bullseye"></i> GMP error &amp; bias</button>
+          <button class="rep-btn" data-rep="3"><i class="fa-solid fa-chart-line"></i> QIB demand vs listing</button>
+          <button class="rep-btn" data-rep="4"><i class="fa-solid fa-lock-open"></i> Anchor lock-in exposure</button>
+          <button class="rep-btn" data-rep="5"><i class="fa-solid fa-layer-group"></i> Media coverage vs returns</button>
+          <button class="rep-btn" data-rep="6"><i class="fa-solid fa-bell"></i> Listing-day performance</button>
+          <button class="rep-btn" data-rep="7"><i class="fa-solid fa-arrows-left-right"></i> GMP divergence</button>
+        </div>
+        <div class="report-display-card">
+          <div class="report-meta">
+            <h3 id="report-title">Loading report&hellip;</h3>
+            <p id="report-desc"></p>
+          </div>
+          <div class="panel panel-chart report-chart-panel" id="report-chart-panel">
+            <div class="chart-box"><canvas id="chart-report" role="img" aria-label="Report chart"></canvas></div>
+          </div>
+          <details class="query-box" open>
+            <summary class="query-header">
+              <span><i class="fa-solid fa-terminal"></i> Database engine query</span>
+              <span class="engine-badge" id="report-engine-badge">SQL</span>
+            </summary>
+            <pre><code id="report-query-code">-- Query definition appears here</code></pre>
+          </details>
+          <div class="table-card">
+            <table class="data-table" id="report-table">
+              <thead id="report-thead"></thead>
+              <tbody id="report-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <!-- Toasts -->
+  <div class="toast-stack" id="toast-stack" aria-live="polite"></div>
+
+  <!-- Platform accuracy forensics modal -->
+  <div class="modal-backdrop" id="platform-modal" role="dialog" aria-modal="true" aria-labelledby="platform-modal-title">
+    <div class="modal-content modal-content-wide">
+      <div class="modal-header">
+        <div>
+          <div class="modal-title-row">
+            <h2 id="platform-modal-title">Source Accuracy Forensics</h2>
+            <span class="badge" id="platform-modal-verdict">Reliability</span>
+          </div>
+          <p id="platform-modal-subtitle" class="text-muted">Historical accuracy benchmark &amp; grey market predictive reliability audit</p>
+        </div>
+        <button class="close-btn" id="platform-modal-close" aria-label="Close">&times;</button>
+      </div>
+      <div class="modal-body" id="platform-modal-body"></div>
+    </div>
+  </div>
+
+  <!-- SEBI prospectus modal -->
+  <div class="modal-backdrop" id="prospectus-modal" role="dialog" aria-modal="true" aria-labelledby="prospectus-modal-title">
+    <div class="modal-content modal-content-wide">
+      <div class="modal-header">
+        <div>
+          <div class="modal-title-row">
+            <h2 id="prospectus-modal-title">SEBI Regulatory Prospectus Disclosure</h2>
+            <span class="badge badge-purple" id="prospectus-modal-ref">SEBI/CFD/DIL/DCR/2026/01</span>
+          </div>
+          <p id="prospectus-modal-subtitle" class="text-muted">Red Herring Prospectus (RHP) &amp; Draft Prospectus (DRHP) statutory disclosures</p>
+        </div>
+        <button class="close-btn" id="prospectus-modal-close" aria-label="Close">&times;</button>
+      </div>
+      <div class="modal-body" id="prospectus-modal-body"></div>
+    </div>
+  </div>
+
+  <!-- Google Sheets & CSV sync modal -->
+  <div class="modal-backdrop" id="sheets-sync-modal" role="dialog" aria-modal="true">
+    <div class="modal-content modal-content-wide">
+      <div class="modal-header">
+        <div>
+          <div class="modal-title-row">
+            <h2><i class="fa-solid fa-table-cells icon-green"></i> Google Sheets &amp; CSV data synchronization</h2>
+            <span class="badge badge-green">Live sync engine</span>
+          </div>
+          <p class="text-muted">Sync regulatory variances, timeline &amp; lock-in expiries, and prospectus / media links</p>
+        </div>
+        <button class="close-btn" id="sheets-modal-close" aria-label="Close">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div class="sync-tabs">
+          <button class="feat-tab-btn active" id="tab-sync-local" onclick="switchSyncMode('local')"><i class="fa-solid fa-folder-open"></i> 1. Local CSV spreadsheets</button>
+          <button class="feat-tab-btn" id="tab-sync-url" onclick="switchSyncMode('url')"><i class="fa-solid fa-cloud-arrow-down"></i> 2. Live Google Sheets URL</button>
+          <button class="feat-tab-btn" id="tab-sync-templates" onclick="switchSyncMode('templates')"><i class="fa-solid fa-download"></i> 3. Templates &amp; instructions</button>
+        </div>
+
+        <div id="sync-panel-local" class="sync-panel">
+          <div class="insight-banner banner-cyan">
+            <i class="fa-solid fa-circle-info"></i>
+            <div>
+              <h4>Local spreadsheet directory: <code>mark5/data/sheets/</code></h4>
+              <p>Edit the CSV files in Excel, LibreOffice, Google Sheets or any text editor, then click <strong>Sync now</strong> to load them into the live database.</p>
+            </div>
+          </div>
+          <label class="field-label" for="select-local-sheet-type">Module to synchronize</label>
+          <select id="select-local-sheet-type" class="field">
+            <option value="all">Synchronize all three sheets (recommended)</option>
+            <option value="regulatory_variances">Regulatory variance tracker (DRHP vs RHP)</option>
+            <option value="timeline_lockin">Timeline &amp; lock-in expiry milestones</option>
+            <option value="prospectus_media_links">Prospectus &amp; AV media links</option>
+          </select>
+          <button class="btn btn-primary btn-block" id="btn-trigger-local-sync"><i class="fa-solid fa-rotate"></i> Synchronize from local CSVs now</button>
+        </div>
+
+        <div id="sync-panel-url" class="sync-panel" style="display: none;">
+          <div class="insight-banner banner-blue">
+            <i class="fa-brands fa-google-drive"></i>
+            <div>
+              <h4>Connect a published Google Sheet</h4>
+              <p>In Google Sheets: <strong>File &rarr; Share &rarr; Publish to web &rarr; choose the sheet tab &rarr; Comma-separated values (.csv) &rarr; Publish</strong>. Paste that URL here.</p>
+            </div>
+          </div>
+          <label class="field-label" for="select-url-sheet-type">Target sheet module</label>
+          <select id="select-url-sheet-type" class="field">
+            <option value="regulatory_variances">Regulatory variance tracker</option>
+            <option value="timeline_lockin">Timeline &amp; lock-in expiry milestones</option>
+            <option value="prospectus_media_links">Prospectus &amp; AV media links</option>
+          </select>
+          <label class="field-label" for="input-google-sheets-url">Published Google Sheets CSV link</label>
+          <input type="url" id="input-google-sheets-url" class="field mono" placeholder="https://docs.google.com/spreadsheets/d/.../pub?gid=0&single=true&output=csv">
+          <button class="btn btn-primary btn-block" id="btn-trigger-url-sync"><i class="fa-solid fa-cloud-arrow-down"></i> Fetch &amp; sync from Google Sheets URL</button>
+        </div>
+
+        <div id="sync-panel-templates" class="sync-panel" style="display: none;">
+          <p class="text-muted">Download the pre-formatted templates to edit locally or import into Google Drive:</p>
+          <div class="template-grid">
+            <a href="/api/sheets/download/workbook" download class="doc-tile doc-tile-wide">
+              <i class="fa-solid fa-file-excel icon-green"></i>
+              <div><strong>Master Excel workbook (IPO_Intelligence_Workbook.xlsx)</strong><span>All three sheets in one formatted file: variances, timeline, document &amp; video links</span></div>
+            </a>
+            <a href="/api/sheets/template/regulatory_variances" download class="doc-tile">
+              <i class="fa-solid fa-file-csv icon-blue"></i>
+              <div><strong>regulatory_variances.csv</strong><span>Company, parameter, DRHP, RHP, change %</span></div>
+            </a>
+            <a href="/api/sheets/template/timeline_lockin" download class="doc-tile">
+              <i class="fa-solid fa-file-csv icon-amber"></i>
+              <div><strong>timeline_lockin.csv</strong><span>Symbol, milestone, date, details</span></div>
+            </a>
+            <a href="/api/sheets/template/prospectus_media_links" download class="doc-tile">
+              <i class="fa-solid fa-file-csv icon-green"></i>
+              <div><strong>prospectus_media_links.csv</strong><span>Symbol, RHP, DRHP, anchor, AV MP4, YouTube</span></div>
+            </a>
+          </div>
+        </div>
+
+        <div id="sheets-sync-status" class="sync-status" style="display: none;"></div>
+      </div>
+    </div>
+  </div>
+
+  <footer class="footer">
+    <div class="footer-content">
+      <div class="footer-brand"><i class="fa-solid fa-chart-line"></i> <strong>IPOWatch Intelligence</strong> &middot; primary-market surveillance</div>
+      <p class="footer-copy">Data scraped from public sources (Chittorgarh, InvestorGain, IPOWatch, IPOPremium) for research and education. Grey-market premiums are unofficial and not investment advice.</p>
+    </div>
+  </footer>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+  <script src="/static/js/dashboard.js"></script>
+</body>
+</html>

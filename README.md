@@ -1,4 +1,8 @@
-# IPOWatch Live Intelligence: DBMS Experiential Learning (Level 3 Project)
+# AIIPO: Indian IPO intelligence
+
+*Formerly "IPOWatch Live Intelligence", which began as a DBMS experiential-learning project. The current version is **MARK6** in [`mark6/`](mark6/README_MARK6.md).*
+
+## Original course project
 **Course**: Database Management Systems (CS304 / UE23CS252)  
 **Faculty Evaluator / Course Instructor**: Dr. Nagasundari S, Department of AIML / CSE, PES University  
 **Syllabus Track Selected**: **Option 1: SQL Database (MySQL 8.0) + NoSQL Database (MongoDB 8.0)**  
@@ -16,7 +20,7 @@ Every version lives in its own top-level folder and runs on its own port, so the
 
 | Version | Folder | Port | What it adds |
 |---|---|---|---|
-| **MARK6 (current, deployed)** | [`mark6/`](mark6/README_MARK6.md) | 5006 | "Ledger" redesign: sidebar app, company cockpit drawer, Ctrl+K search, live auto-refresh, public read-only viewer + password-protected owner console (`/admin`), viewer accounts with watchlists, Database & sync view, accuracy fallback so every GMP platform stays benchmarked |
+| **MARK6: AIIPO (current, deployed)** | [`mark6/`](mark6/README_MARK6.md) | 5006 | AIIPO branding, "Ledger" redesign: sidebar app, company cockpit drawer, Ctrl+K search, live auto-refresh, public read-only viewer + password-protected owner console (`/admin`), viewer accounts with watchlists stored in Neon Postgres, Database & sync view, accuracy fallback so every GMP platform stays benchmarked |
 | MARK5 | [`mark5/`](mark5/README_MARK5.md) | 5004 | Real-data crawler (Chittorgarh, InvestorGain, IPOWatch, IPOPremium, NSE/BSE listing prices), fundamentals, accuracy benchmark on real listings |
 | MARK4 | [`mark4/`](mark4/) | 5003 | Python live cockpit, dual-mode terminal, Google Sheets / CSV sync |
 | Next.js frontend | [`frontend_nextjs/`](frontend_nextjs/) | 3000 | Next.js 14 terminal with RBAC and DML forms |

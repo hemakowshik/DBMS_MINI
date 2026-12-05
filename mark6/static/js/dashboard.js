@@ -1,5 +1,5 @@
 /* =====================================================================
-   IPOWatch Ledger - MARK6 dashboard
+   AIIPO - MARK6 dashboard
    Sidebar app with hash routing. Company-first views (overview, IPO
    directory, company cockpit drawer) and market-comparison views
    (accuracy lab, heatmap, variance, timeline, filings, reports).
@@ -246,7 +246,7 @@ function showView(name, { scroll = true } = {}) {
   $("btn-mode-market")?.classList.toggle("active", v.group === "market");
   if ($("crumb-group")) $("crumb-group").textContent = GROUP_LABEL[v.group];
   if ($("crumb-page")) $("crumb-page").textContent = v.title;
-  document.title = `${v.title} · IPOWatch Ledger${IS_ADMIN ? " · Admin" : ""}`;
+  document.title = `${v.title} · AIIPO${IS_ADMIN ? " · Admin" : ""}`;
   document.body.classList.remove("rail-open");
   if (v.mtab) activateMarketTab(v.mtab);
   if (name === "data") { loadDataView(); loadAdminAccounts(); }
@@ -768,7 +768,7 @@ async function openCompanyCockpit(symbol, opts = {}) {
   }
   if (currentCompanySymbol !== symbol) return; // user moved on
   const p = data.primary;
-  document.title = `${p.company_name} · IPOWatch Ledger${IS_ADMIN ? " · Admin" : ""}`;
+  document.title = `${p.company_name} · AIIPO${IS_ADMIN ? " · Admin" : ""}`;
 
   // Header
   $("cockpit-company-name").textContent = p.company_name;

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-IPOWatch Ledger (MARK6)
+AIIPO (MARK6)
 Multi-Source Web Crawler + Dual-Mode Terminal + Google Sheets Sync
 Port: 5006 (runs alongside MARK4 on 5003 and MARK5 on 5004)
 Public viewer: /   Owner console: /admin (password from ADMIN_PASSWORD or mark6/.env)
@@ -26,7 +26,7 @@ def open_browser():
 
 if __name__ == "__main__":
     print("=" * 75)
-    print("  IPOWatch Ledger | MARK6 (viewer at /, admin at /admin)")
+    print("  AIIPO | MARK6 (viewer at /, admin at /admin)")
     print(f"  Port: {config.PORT} | Database: {config.SQLITE_DB_PATH}")
     print("  Sources: Chittorgarh, InvestorGain, IPOWatch, IPOPremium")
     print(f"  Listening on: http://127.0.0.1:{config.PORT}")

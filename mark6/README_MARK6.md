@@ -1,4 +1,6 @@
-# IPOWatch Ledger (MARK6)
+# AIIPO (MARK6)
+
+*Formerly "IPOWatch Intelligence". The product name is now **AIIPO**; "IPOWatch" below refers only to the ipowatch.in GMP data source.*
 
 Multi-source Indian IPO intelligence: grey-market (GMP) forecasts from three platforms are
 benchmarked against **real NSE / BSE listing prices**, alongside subscription, anchors,
@@ -27,7 +29,7 @@ python crawl_now.py          # re-crawl from the terminal at any time
 |---|---|
 | Port | `5006` (env `PORT`) |
 | SQLite (market data) | `mark6/database/ipo_intelligence_mark6.db` |
-| SQLite (viewer accounts) | `mark6/database/accounts.db` (git-ignored, created on first run) |
+| Viewer accounts | Neon Postgres via `DATABASE_URL`; fallback `mark6/database/accounts.db` (git-ignored) |
 | MongoDB | `ipo_nosql_mark6_db` (optional; the relational store is authoritative) |
 | Owner password | env `ADMIN_PASSWORD` (Render dashboard) or `mark6/.env` locally (git-ignored) |
 
@@ -90,9 +92,14 @@ SQL / MongoDB reports and Google Sheets / CSV sync.
   account endpoint acts only on the signed-in user's own row.
 - Account menu (top-right): profile & username, change password, watchlist, preferences
   (theme, start page), sign out, delete account.
-- Accounts are stored in `database/accounts.db` on the machine running the server. The
-  file is git-ignored, so it never reaches GitHub. On Render it lives on Render's server
-  (and resets when the free instance restarts or redeploys).
+- **Storage:** when `DATABASE_URL` is set, accounts live in **Neon Postgres** (free tier),
+  so they survive Render restarts and redeploys and work from any device. Without it they
+  fall back to the local, git-ignored `database/accounts.db`. On first start with Neon, any
+  local accounts are copied across (hashes included).
+- Connection strings come from `neon deploy` (written into the git-ignored `mark6/.env`).
+  On Render, add `DATABASE_URL` under Environment. Never commit or paste them.
+- The app uses the pooled `DATABASE_URL` for requests and `DATABASE_URL_UNPOOLED` only to
+  create tables, as the Neon Postgres skill recommends.
 
 ### Crawler
 `crawler/ipo_crawler.py` is byte-identical to MARK5. One fix in `data_transformer.py`:

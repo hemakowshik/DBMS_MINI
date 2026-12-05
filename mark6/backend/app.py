@@ -224,7 +224,7 @@ def api_status():
     mongo_ok = get_nosql_db() is not None
     return jsonify({
         "status": "online",
-        "system": "IPOWatch Ledger MARK6 (Polyglot RDBMS + NoSQL)",
+        "system": "AIIPO MARK6 (Polyglot RDBMS + NoSQL)",
         "feed": "Live Indian Primary Markets",
         "last_crawled": LAST_CRAWL_TIMESTAMP,
         "relational_engine": engine,

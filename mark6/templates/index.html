@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>{% if admin %}IPOWatch Ledger · Admin{% else %}IPOWatch Ledger{% endif %}</title>
+  <title>{% if admin %}AIIPO · Admin{% else %}AIIPO{% endif %}</title>
   <meta name="description" content="Multi-source Indian IPO intelligence terminal: grey-market forecasts benchmarked against real NSE / BSE listing prices, with subscription, anchors, fundamentals and SQL analytics.">
   <meta name="theme-color" content="#f4f2f0">
   <script>
@@ -15,7 +15,7 @@
       } catch (e) {}
     })();
   </script>
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23e4f222'/%3E%3Ctext x='16' y='21.5' font-family='monospace' font-size='14' font-weight='700' text-anchor='middle' fill='%230c0a08'%3EI6%3C/text%3E%3C/svg%3E">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23e4f222'/%3E%3Ctext x='16' y='21.5' font-family='monospace' font-size='14' font-weight='700' text-anchor='middle' fill='%230c0a08'%3EAI%3C/text%3E%3C/svg%3E">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Geist:wght@300;400;500;600;700&family=Geist+Mono:wght@400;500;600&display=swap" rel="stylesheet">
@@ -30,9 +30,9 @@
     <!-- ============================== SIDEBAR ============================== -->
     <aside class="rail" id="rail" aria-label="Main navigation">
       <div class="rail-head">
-        <a class="brand" href="#overview" aria-label="IPOWatch Ledger home">
-          <span class="brand-mark">I6</span>
-          <span class="brand-text"><span class="brand-name">IPOWatch</span><span class="brand-sub">{% if admin %}Admin console{% else %}Ledger &middot; MARK6{% endif %}</span></span>
+        <a class="brand" href="#overview" aria-label="AIIPO home">
+          <span class="brand-mark">AI</span>
+          <span class="brand-text"><span class="brand-name">AIIPO</span><span class="brand-sub">{% if admin %}Admin console{% else %}IPO intelligence{% endif %}</span></span>
         </a>
         <button class="icon-btn rail-collapse" id="btn-rail-collapse" title="Collapse sidebar" aria-label="Collapse sidebar"><i class="fa-solid fa-angles-left"></i></button>
       </div>
@@ -440,7 +440,7 @@
           <section id="mtab-reports" class="view market-pane" data-view="reports" aria-labelledby="h-reports">
             <div class="view-head">
               <div>
-                <div class="eyebrow">Market comparison &middot; DBMS</div>
+                <div class="eyebrow">Market comparison</div>
                 <h2 id="h-reports">SQL &amp; MongoDB reports</h2>
                 <p class="section-desc">Multi-table SQL aggregations, database views and a cross-engine MongoDB pipeline, each shown as a chart and the full result table.</p>
               </div>
@@ -503,7 +503,7 @@
 
       <footer class="footer">
         <div class="footer-content">
-          <div class="footer-brand"><span class="brand-mark sm">I6</span> <strong>IPOWatch Ledger</strong> &middot; primary-market surveillance &middot; MARK6</div>
+          <div class="footer-brand"><span class="brand-mark sm">AI</span> <strong>AIIPO</strong> &middot; primary-market surveillance &middot; MARK6</div>
           <p class="footer-copy">Data scraped from public sources (Chittorgarh, InvestorGain, IPOWatch, IPOPremium, NSE / BSE) for research and education. Grey-market premiums are unofficial and not investment advice.</p>
         </div>
       </footer>

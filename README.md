@@ -4,9 +4,32 @@
 **Syllabus Track Selected**: **Option 1: SQL Database (MySQL 8.0) + NoSQL Database (MongoDB 8.0)**  
 **Student Team**:
 1. **Hema Kowshik G** (SRN: PES1UG24AM106)
-2. **Team Member 2**  
+2. **Gayathri Priya V**  
 **Repository**: `https://github.com/hemakowshik/DBMS_MINI.git`  
 **Target Directory**: `C:\DBMS_MINI`
+
+---
+
+## 📦 Versions in this repository
+
+Every version lives in its own top-level folder and runs on its own port, so they can be compared side by side. Older folders are never edited by later versions.
+
+| Version | Folder | Port | What it adds |
+|---|---|---|---|
+| **MARK6 (current, deployed)** | [`mark6/`](mark6/README_MARK6.md) | 5006 | "Ledger" redesign: sidebar app, company cockpit drawer, Ctrl+K search, live auto-refresh, public read-only viewer + password-protected owner console (`/admin`), viewer accounts with watchlists, Database & sync view, accuracy fallback so every GMP platform stays benchmarked |
+| MARK5 | [`mark5/`](mark5/README_MARK5.md) | 5004 | Real-data crawler (Chittorgarh, InvestorGain, IPOWatch, IPOPremium, NSE/BSE listing prices), fundamentals, accuracy benchmark on real listings |
+| MARK4 | [`mark4/`](mark4/) | 5003 | Python live cockpit, dual-mode terminal, Google Sheets / CSV sync |
+| Next.js frontend | [`frontend_nextjs/`](frontend_nextjs/) | 3000 | Next.js 14 terminal with RBAC and DML forms |
+| V3 live dashboard | [`v3_live_dashboard/`](v3_live_dashboard/) | - | Earlier live dashboard |
+| V2 dashboard | [`v2_dashboard/`](v2_dashboard/) | - | First dashboard |
+| Shared SQL | [`database/sql/`](database/sql/) | - | MySQL 8 master deploy, procedures, functions, views, triggers |
+
+### Run MARK6 (latest)
+```powershell
+cd C:\DBMS_MINI\mark6
+python run_mark6.py
+```
+Public viewer: `http://127.0.0.1:5006/` · Owner console: `http://127.0.0.1:5006/admin` (password from `ADMIN_PASSWORD` or the git-ignored `mark6/.env`) · Viewer sign-up: `http://127.0.0.1:5006/login`
 
 ---
 

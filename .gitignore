@@ -32,3 +32,13 @@ next-env.d.ts
 Thumbs.db
 ~$*
 *.tmp
+
+# Local-only workspaces and archives
+mark5a/
+mark5.zip
+mark5.tar.gz
+
+# MARK6 secrets and viewer accounts never leave the machine running the server
+mark6/.env
+mark6/database/accounts.db
+mark6/database/accounts.db-*

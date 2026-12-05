@@ -21,7 +21,7 @@ python crawl_now.py          # re-crawl from the terminal at any time
 |---|---|---|
 | Public dashboard (read-only, auto-refreshes) | `/` | anyone |
 | Sign in / create account | `/login` | anyone (username + password only) |
-| Owner console (re-crawl, Sheets / CSV sync, templates, account list) | `/admin` | owner only |
+| Owner console (re-crawl, Owner tools, Sheets / CSV sync, templates, account list) | `/admin` | owner only |
 
 | Setting | Value |
 |---|---|
@@ -63,9 +63,9 @@ bias (runs hot / conservative) and direction hit-rate. In MARK6 this lives in th
   copy link and a watch star.
 - Ctrl+K or `/` opens a command palette: jump to any company, page, platform or action.
 - IPO directory gets status and board filters with live counts.
-- New **Database & sync** view: crawl statistics, crawler warnings, engines, every table,
-  and the SQL of each view and trigger.
-- Reports show their query beside the chart with a copy button.
+- **Owner tools** page (admin only): last crawl statistics, crawler warnings, Sheets / CSV
+  sync and the list of user accounts. Visitors never see it.
+- Reports show a chart and the full result table (the query text is no longer displayed).
 - Skeleton loaders, empty states, toasts, keyboard focus styles, reduced-motion support,
   mobile layout with a slide-in sidebar.
 

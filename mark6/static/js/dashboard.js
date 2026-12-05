@@ -223,16 +223,16 @@ const VIEWS = {
   timeline: { el: "mtab-timeline", group: "market", title: "Timeline & lock-in", mtab: "mtab-timeline" },
   filings: { el: "mtab-repository", group: "market", title: "Prospectus & media", mtab: "mtab-repository" },
   reports: { el: "mtab-reports", group: "market", title: "SQL reports", mtab: "mtab-reports" },
-  data: { el: "view-data", group: "system", title: "Database & sync" },
+  data: { el: "view-data", group: "system", title: "Owner tools", adminOnly: true },
 };
-const GROUP_LABEL = { company: "Company-first", market: "Market comparison", system: "System" };
+const GROUP_LABEL = { company: "Company-first", market: "Market comparison", system: "Owner" };
 const MTAB_TO_VIEW = Object.fromEntries(Object.entries(VIEWS).filter(([, v]) => v.mtab).map(([k, v]) => [v.mtab, k]));
 let currentView = "overview";
 let lastMarketView = "accuracy";
 let lastDataVersion = null;
 
 function showView(name, { scroll = true } = {}) {
-  if (!VIEWS[name]) name = "overview";
+  if (!VIEWS[name] || (VIEWS[name].adminOnly && !IS_ADMIN)) name = "overview";
   const v = VIEWS[name];
   currentView = name;
   if (v.group === "market") lastMarketView = name;
@@ -315,10 +315,6 @@ document.addEventListener("DOMContentLoaded", () => {
     btn.classList.add("active");
     loadMarketReport(parseInt(btn.dataset.rep, 10));
   }));
-  $("btn-copy-query")?.addEventListener("click", (e) => {
-    e.preventDefault();
-    navigator.clipboard?.writeText($("report-query-code").textContent).then(() => toast("Query copied", "Paste it into any SQL client.", "ok"));
-  });
 
   // Directory filters
   $("company-search-input")?.addEventListener("input", applyDirectoryFilters);
@@ -424,7 +420,7 @@ function refreshAll() {
   if (currentCompanySymbol) openCompanyCockpit(currentCompanySymbol, { keepTab: true, fromHash: true });
   const v = VIEWS[currentView];
   if (v && v.mtab) activateMarketTab(v.mtab);
-  if (currentView === "data") loadDataView();
+  if (currentView === "data") { loadDataView(); loadAdminAccounts(); }
 }
 
 // Live updates: every viewer polls the data version; when the owner re-crawls
@@ -1665,8 +1661,6 @@ function loadMarketReport(repId) {
   getJSON(`/api/reports/${repId}`).then((rep) => {
     $("report-title").textContent = rep.title || "Report";
     $("report-desc").textContent = rep.description || "";
-    $("report-query-code").textContent = rep.sql_query || rep.mongo_pipeline || "";
-    $("report-engine-badge").textContent = rep.sql_query ? "SQL relational aggregation" : "MongoDB aggregation pipeline";
     const data = rep.data || [];
     const thead = $("report-thead"), tbody = $("report-tbody");
     if (!data.length) {
@@ -1892,7 +1886,7 @@ let paletteItems = [];
 let paletteIndex = 0;
 
 function paletteSource() {
-  const pages = Object.entries(VIEWS).map(([k, v]) => ({
+  const pages = Object.entries(VIEWS).filter(([, v]) => !v.adminOnly || IS_ADMIN).map(([k, v]) => ({
     kind: "Pages", icon: "fa-solid fa-arrow-turn-down fa-rotate-90", label: v.title, sub: GROUP_LABEL[v.group], side: `#${k}`, key: `${v.title} ${k}`, run: () => go(k),
   }));
   const companies = directoryRows.map((r) => ({
@@ -1977,26 +1971,19 @@ function initPalette() {
 // DATABASE & SYNC VIEW
 // =====================================================================
 function loadDataView() {
-  Promise.all([getJSON("/api/status"), getJSON("/api/database/schema-objects")]).then(([st, sc]) => {
+  if (!IS_ADMIN || !$("data-run-stats")) return;
+  getJSON("/api/status").then((st) => {
     const run = st.last_run || {};
-    const sum = sc.summary || {};
     $("data-run-stats").innerHTML = [
-      [run.offerings, "offerings in the database"],
+      [run.offerings, "offerings tracked"],
       [run.gmp_quotes, "GMP quotes across platforms"],
       [run.accuracy_evals, "forecasts benchmarked"],
       [run.real_listings, "real NSE / BSE listings"],
     ].map(([v, l]) => `<div class="data-stat"><div class="v">${isNum(v) ? fmtNum(v, 0) : "--"}</div><div class="l">${l}</div></div>`).join("");
-    $("data-engines").innerHTML = [
-      ["System", st.system], ["Relational engine", `${st.relational_engine} · ${sum.tables_count ?? "?"} tables · ${sum.views_count ?? "?"} views · ${sum.triggers_count ?? "?"} triggers · ${sum.indexes_count ?? "?"} indexes`],
-      ["Document store", `MongoDB ${st.nosql_engine}`], ["Access control", st.auth_rbac], ["Last crawl", st.last_crawled], ["Feed", st.feed],
-    ].map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v ?? "--")}</dd>`).join("");
+    $("data-last-crawl").textContent = st.last_crawled ? `Last crawled ${st.last_crawled}` : "No crawl recorded yet";
     const warns = run.warnings || [];
     $("data-warnings").innerHTML = warns.length ? warns.map((w) => `<li>${esc(w)}</li>`).join("") : `<li class="ok">No warnings: every source answered on the last run.</li>`;
-    $("data-db-file").textContent = `${sc.relational_engine || "sqlite"} database with ${sum.tables_count ?? 0} tables`;
-    $("data-tables").innerHTML = (sc.tables || []).map((t) => `<span>${esc(t)}</span>`).join("");
-    const objs = [...(sc.views || []).map((v) => ({ ...v, kind: "View" })), ...(sc.triggers || []).map((t) => ({ ...t, kind: "Trigger" }))];
-    $("data-objects").innerHTML = objs.map((o) => `<details><summary>${esc(o.name)}<span class="badge ${o.kind === "View" ? "badge-blue" : "badge-amber"}">${o.kind} · ${esc(o.tbl_name)}</span></summary><pre><code>${esc(o.sql)}</code></pre></details>`).join("") || `<div class="empty-state">No views or triggers found.</div>`;
-  }).catch((err) => { $("data-run-stats").innerHTML = `<div class="empty-state" style="grid-column:1/-1">Database status unavailable: ${esc(err.message)}</div>`; });
+  }).catch((err) => { $("data-run-stats").innerHTML = `<div class="empty-state" style="grid-column:1/-1">Status unavailable: ${esc(err.message)}</div>`; });
 }
 
 // =====================================================================

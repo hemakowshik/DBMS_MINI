@@ -58,10 +58,10 @@
           <a class="nav-item market-tab-btn" href="#filings" data-view="filings" data-mtab="mtab-repository"><i class="fa-regular fa-folder-open"></i><span>Prospectus &amp; media</span></a>
           <a class="nav-item market-tab-btn" href="#reports" data-view="reports" data-mtab="mtab-reports"><i class="fa-solid fa-terminal"></i><span>SQL reports</span></a>
         </div>
-        <div class="nav-group">
-          <div class="nav-label">System</div>
-          <a class="nav-item" href="#data" data-view="data"><i class="fa-solid fa-database"></i><span>Database &amp; sync</span></a>
-        </div>
+        {% if admin %}<div class="nav-group">
+          <div class="nav-label">Owner</div>
+          {% if admin %}<a class="nav-item" href="#data" data-view="data"><i class="fa-solid fa-toolbox"></i><span>Owner tools</span></a>{% endif %}
+        </div>{% endif %}
       </nav>
 
       <div class="rail-foot">
@@ -442,7 +442,7 @@
               <div>
                 <div class="eyebrow">Market comparison &middot; DBMS</div>
                 <h2 id="h-reports">SQL &amp; MongoDB reports</h2>
-                <p class="section-desc">Multi-table SQL aggregations, database views and a cross-engine MongoDB pipeline, each shown with its query, a chart and the result set.</p>
+                <p class="section-desc">Multi-table SQL aggregations, database views and a cross-engine MongoDB pipeline, each shown as a chart and the full result table.</p>
               </div>
             </div>
             <div class="reports-selector" role="tablist" aria-label="Reports">
@@ -459,18 +459,8 @@
                 <h3 id="report-title">Loading report&hellip;</h3>
                 <p id="report-desc"></p>
               </div>
-              <div class="report-split">
-                <div class="panel panel-chart report-chart-panel" id="report-chart-panel">
-                  <div class="chart-box"><canvas id="chart-report" role="img" aria-label="Report chart"></canvas></div>
-                </div>
-                <details class="query-box" open>
-                  <summary class="query-header">
-                    <span><i class="fa-solid fa-terminal"></i> Database engine query</span>
-                    <span class="engine-badge" id="report-engine-badge">SQL</span>
-                  </summary>
-                  <button class="copy-btn" id="btn-copy-query" type="button"><i class="fa-regular fa-copy"></i> Copy</button>
-                  <pre><code id="report-query-code">-- Query definition appears here</code></pre>
-                </details>
+              <div class="panel panel-chart report-chart-panel" id="report-chart-panel">
+                <div class="chart-box"><canvas id="chart-report" role="img" aria-label="Report chart"></canvas></div>
               </div>
               <div class="table-card">
                 <table class="data-table" id="report-table">
@@ -482,43 +472,33 @@
           </section>
         </div>
 
-        <!-- ======================= VIEW: DATA & SYNC ======================= -->
+        {% if admin %}
+        <!-- ======================= VIEW: OWNER TOOLS (admin only) ======================= -->
         <section class="view" id="view-data" data-view="data" aria-labelledby="h-data">
           <div class="view-head">
             <div>
-              <div class="eyebrow">System</div>
-              <h2 id="h-data">Database &amp; sync</h2>
-              <p class="section-desc">What the crawler loaded on its last run, the live relational schema (tables, views, triggers) and the spreadsheet sync tools.</p>
+              <div class="eyebrow">Owner only</div>
+              <h2 id="h-data">Owner tools</h2>
+              <p class="section-desc">How the last crawl went, any sources that failed, the spreadsheet sync and who has signed up. Visitors never see this page.</p>
             </div>
-            {% if admin %}
             <div class="doc-actions">
               <button class="btn btn-quiet" onclick="openSheetsModal('all')"><i class="fa-solid fa-table-cells"></i> Open Sheets / CSV sync</button>
               <a class="btn btn-quiet" href="/api/sheets/download/workbook" download><i class="fa-solid fa-file-excel"></i> Download workbook</a>
             </div>
-            {% endif %}
           </div>
           <div class="data-stats" id="data-run-stats"></div>
-          {% if admin %}
-          <div class="panel" style="margin-top:18px">
-            <div class="panel-head"><div><h3>Viewer accounts</h3><p class="panel-sub" id="data-accounts-sub">People who created an account. Passwords are never shown: only one-way hashes are stored.</p></div></div>
-            <div class="table-card"><table class="data-table"><thead><tr><th>Username</th><th>Display name</th><th>Created</th><th>Last sign-in</th><th class="num">Sign-ins</th><th class="num">Watchlist</th></tr></thead><tbody id="data-accounts"></tbody></table></div>
-          </div>
-          {% endif %}
           <div class="grid-2">
             <div class="panel">
-              <div class="panel-head"><div><h3>Engines</h3><p class="panel-sub">Polyglot storage: relational is authoritative, MongoDB mirrors documents</p></div></div>
-              <dl class="engine-list" id="data-engines"></dl>
-              <div class="subsection-title"><span>Crawler warnings from the last run</span></div>
+              <div class="panel-head"><div><h3>Last crawl</h3><p class="panel-sub" id="data-last-crawl">When the crawler last ran and whether every source answered</p></div></div>
               <ul class="warn-list" id="data-warnings"></ul>
             </div>
             <div class="panel">
-              <div class="panel-head"><div><h3>Schema objects</h3><p class="panel-sub" id="data-db-file">Tables, views and triggers present in the database</p></div></div>
-              <div class="schema-chips" id="data-tables"></div>
-              <div class="subsection-title"><span>Views &amp; triggers</span><span class="text-muted">click to show SQL</span></div>
-              <div class="schema-objects" id="data-objects"></div>
+              <div class="panel-head"><div><h3>User accounts</h3><p class="panel-sub" id="data-accounts-sub">People who created an account. Passwords are never shown: only one-way hashes are stored.</p></div></div>
+              <div class="table-card"><table class="data-table"><thead><tr><th>Username</th><th>Display name</th><th>Created</th><th>Last sign-in</th><th class="num">Sign-ins</th><th class="num">Watchlist</th></tr></thead><tbody id="data-accounts"></tbody></table></div>
             </div>
           </div>
         </section>
+        {% endif %}
       </main>
 
       <footer class="footer">

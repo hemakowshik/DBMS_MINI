@@ -1,0 +1,112 @@
+# IPOWatch Ledger (MARK6)
+
+Multi-source Indian IPO intelligence: grey-market (GMP) forecasts from three platforms are
+benchmarked against **real NSE / BSE listing prices**, alongside subscription, anchors,
+fundamentals, timelines, filings and SQL / MongoDB analytics.
+
+MARK6 is a separate copy of MARK5 with a new interface, a public / owner split and viewer
+accounts. MARK4 and MARK5 are unchanged and still run on ports 5003 and 5004.
+
+---
+
+## Run it
+
+```powershell
+cd C:\DBMS_MINI\mark6
+python run_mark6.py          # http://127.0.0.1:5006
+python crawl_now.py          # re-crawl from the terminal at any time
+```
+
+| Page | URL | Who |
+|---|---|---|
+| Public dashboard (read-only, auto-refreshes) | `/` | anyone |
+| Sign in / create account | `/login` | anyone (username + password only) |
+| Owner console (re-crawl, Sheets / CSV sync, templates, account list) | `/admin` | owner only |
+
+| Setting | Value |
+|---|---|
+| Port | `5006` (env `PORT`) |
+| SQLite (market data) | `mark6/database/ipo_intelligence_mark6.db` |
+| SQLite (viewer accounts) | `mark6/database/accounts.db` (git-ignored, created on first run) |
+| MongoDB | `ipo_nosql_mark6_db` (optional; the relational store is authoritative) |
+| Owner password | env `ADMIN_PASSWORD` (Render dashboard) or `mark6/.env` locally (git-ignored) |
+
+`mark6/.env` format:
+```
+ADMIN_USERNAME=admin
+ADMIN_PASSWORD=choose-something-long
+SECRET_KEY=any-long-random-string
+```
+
+---
+
+## The novelty (unchanged)
+
+**Multi-source GMP + forecast-accuracy forensics.** For every listed IPO, each platform's
+last GMP before listing becomes an implied gain and is compared with the real gain at the
+listing-day open. Platforms are ranked by mean absolute error (percentage points), signed
+bias (runs hot / conservative) and direction hit-rate. In MARK6 this lives in the
+**Accuracy lab**, on the overview leaderboard and inside every company cockpit.
+
+---
+
+## What changed in MARK6
+
+### Interface ("Ledger" look, chosen from a live demo of three directions)
+- Warm paper / charcoal ink with one lime accent, Geist + Geist Mono, light and dark themes.
+  Built from the Ramp brand reference and the Taste v1 rules in `mark5a/.claude/skills`;
+  chart colours validated for colour-blind separation with the dataviz palette checker.
+- Sidebar app with hash routing (`#overview`, `#ipos`, `#accuracy`, `#heatmap`, `#variance`,
+  `#timeline`, `#filings`, `#reports`, `#data`, `#company/SYMBOL`), so the back button and
+  shared links work.
+- The company cockpit is a right-hand drawer over any page, with previous / next (J / K),
+  copy link and a watch star.
+- Ctrl+K or `/` opens a command palette: jump to any company, page, platform or action.
+- IPO directory gets status and board filters with live counts.
+- New **Database & sync** view: crawl statistics, crawler warnings, engines, every table,
+  and the SQL of each view and trigger.
+- Reports show their query beside the chart with a copy button.
+- Skeleton loaders, empty states, toasts, keyboard focus styles, reduced-motion support,
+  mobile layout with a slide-in sidebar.
+
+All MARK5 features are kept: company-first and market-comparison modes, all six cockpit
+features (GMP & accuracy, subscription & anchors, fundamentals, timeline & lock-in,
+regulatory variance, prospectus & media), inline accuracy benchmark, platform forensics
+modal, prospectus inspector, variance and repository trees, heatmap, Gantt calendar, seven
+SQL / MongoDB reports and Google Sheets / CSV sync.
+
+### Two dashboards
+- `/` is read-only: no crawl button, no spreadsheet tools, no edit buttons. It polls
+  `/api/status` every 30 seconds and reloads its data when the database changes, so
+  viewers see the owner's updates live.
+- `/admin` requires the owner password. The server, not just the page, blocks
+  `/api/crawl/refresh`, `/api/sheets/sync`, `/api/sheets/template/*`,
+  `/api/sheets/download/workbook` and `/api/ipo/create` for anyone else (HTTP 403).
+  Sign-in attempts are rate-limited.
+
+### Viewer accounts
+- Anyone can create an account with a username and password (no email or phone).
+- Passwords are stored only as salted scrypt hashes; no endpoint returns a hash, and every
+  account endpoint acts only on the signed-in user's own row.
+- Account menu (top-right): profile & username, change password, watchlist, preferences
+  (theme, start page), sign out, delete account.
+- Accounts are stored in `database/accounts.db` on the machine running the server. The
+  file is git-ignored, so it never reaches GitHub. On Render it lives on Render's server
+  (and resets when the free instance restarts or redeploys).
+
+### Crawler
+`crawler/ipo_crawler.py` is byte-identical to MARK5. One fix in `data_transformer.py`:
+GMP boards drop an IPO shortly after it lists, so a platform could vanish from the accuracy
+benchmark. MARK6 falls back to that platform's last quote in the persistent
+`gmp_snapshot_log` (preferring one captured on or before listing day), which keeps all three
+platforms benchmarked.
+
+Known source change: IPOPremium now loads its GMP table through a signed AJAX request, so
+the live IPOPremium board currently returns no quotes. Its historical quotes still feed the
+benchmark through the snapshot log.
+
+---
+
+## Design process
+`design-demos/demo.html` is the clickable demo used to choose the look: three directions
+(Ledger, Night Desk, Fintech Paper) by two layouts (sidebar, single page), on real data.

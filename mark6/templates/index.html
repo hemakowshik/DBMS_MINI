@@ -1,0 +1,934 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{% if admin %}IPOWatch Ledger · Admin{% else %}IPOWatch Ledger{% endif %}</title>
+  <meta name="description" content="Multi-source Indian IPO intelligence terminal: grey-market forecasts benchmarked against real NSE / BSE listing prices, with subscription, anchors, fundamentals and SQL analytics.">
+  <meta name="theme-color" content="#f4f2f0">
+  <script>
+    (function () {
+      try {
+        var t = localStorage.getItem("ipowatch-theme");
+        if (t === "light" || t === "dark") document.documentElement.setAttribute("data-theme", t);
+        if (localStorage.getItem("ipowatch-rail") === "collapsed") document.documentElement.classList.add("rail-collapsed");
+      } catch (e) {}
+    })();
+  </script>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23e4f222'/%3E%3Ctext x='16' y='21.5' font-family='monospace' font-size='14' font-weight='700' text-anchor='middle' fill='%230c0a08'%3EI6%3C/text%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Geist:wght@300;400;500;600;700&family=Geist+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+  <link rel="stylesheet" href="/static/css/style.css">
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <div class="grain" aria-hidden="true"></div>
+
+  <div class="shell">
+    <!-- ============================== SIDEBAR ============================== -->
+    <aside class="rail" id="rail" aria-label="Main navigation">
+      <div class="rail-head">
+        <a class="brand" href="#overview" aria-label="IPOWatch Ledger home">
+          <span class="brand-mark">I6</span>
+          <span class="brand-text"><span class="brand-name">IPOWatch</span><span class="brand-sub">{% if admin %}Admin console{% else %}Ledger &middot; MARK6{% endif %}</span></span>
+        </a>
+        <button class="icon-btn rail-collapse" id="btn-rail-collapse" title="Collapse sidebar" aria-label="Collapse sidebar"><i class="fa-solid fa-angles-left"></i></button>
+      </div>
+
+      <!-- mode switch kept from MARK5: company-first vs market comparison -->
+      <div class="mode-switch" role="tablist" aria-label="Exploration mode">
+        <button class="mode-btn active" id="btn-mode-company" role="tab" title="Features inside a company">Company-first</button>
+        <button class="mode-btn" id="btn-mode-market" role="tab" title="Companies inside a feature">Market view</button>
+      </div>
+
+      <nav class="nav" aria-label="Sections">
+        <div class="nav-group" data-group="company">
+          <div class="nav-label">Company-first</div>
+          <a class="nav-item" href="#overview" data-view="overview"><i class="fa-solid fa-chart-simple"></i><span>Overview</span></a>
+          <a class="nav-item" href="#ipos" data-view="ipos"><i class="fa-solid fa-list-ul"></i><span>IPO directory</span><b class="nav-count" id="nav-count-ipos"></b></a>
+        </div>
+        <div class="nav-group" data-group="market">
+          <div class="nav-label">Market comparison</div>
+          <a class="nav-item market-tab-btn" href="#accuracy" data-view="accuracy" data-mtab="mtab-scoreboard"><i class="fa-solid fa-crosshairs"></i><span>Accuracy lab</span></a>
+          <a class="nav-item market-tab-btn" href="#heatmap" data-view="heatmap" data-mtab="mtab-gmp"><i class="fa-solid fa-table-cells"></i><span>GMP heatmap</span></a>
+          <a class="nav-item market-tab-btn" href="#variance" data-view="variance" data-mtab="mtab-diffs"><i class="fa-solid fa-code-compare"></i><span>Regulatory variance</span></a>
+          <a class="nav-item market-tab-btn" href="#timeline" data-view="timeline" data-mtab="mtab-timeline"><i class="fa-solid fa-timeline"></i><span>Timeline &amp; lock-in</span></a>
+          <a class="nav-item market-tab-btn" href="#filings" data-view="filings" data-mtab="mtab-repository"><i class="fa-regular fa-folder-open"></i><span>Prospectus &amp; media</span></a>
+          <a class="nav-item market-tab-btn" href="#reports" data-view="reports" data-mtab="mtab-reports"><i class="fa-solid fa-terminal"></i><span>SQL reports</span></a>
+        </div>
+        <div class="nav-group">
+          <div class="nav-label">System</div>
+          <a class="nav-item" href="#data" data-view="data"><i class="fa-solid fa-database"></i><span>Database &amp; sync</span></a>
+        </div>
+      </nav>
+
+      <div class="rail-foot">
+        <div class="feed-status">
+          <span class="pulse-dot" aria-hidden="true"></span>
+          <span class="feed-label">Live feed</span>
+        </div>
+        <div class="feed-time mono" id="live-last-crawled">Sync: active</div>
+        <button class="theme-toggle" id="btn-theme-toggle" aria-label="Toggle light / dark theme">
+          <i class="fa-solid fa-moon" id="theme-icon"></i><span id="theme-label">Dark mode</span>
+        </button>
+      </div>
+    </aside>
+    <div class="rail-scrim" id="rail-scrim"></div>
+
+    <!-- ============================== MAIN ============================== -->
+    <div class="main-col">
+      <header class="topbar">
+        <button class="icon-btn menu-btn" id="btn-menu" aria-label="Open navigation"><i class="fa-solid fa-bars"></i></button>
+        <div class="crumbs">
+          <span class="crumb-group" id="crumb-group">Company-first</span>
+          <span class="crumb-sep">/</span>
+          <span class="crumb-page" id="crumb-page">Overview</span>
+        </div>
+        <button class="search-trigger" id="btn-open-palette" aria-label="Search companies and commands">
+          <i class="fa-solid fa-magnifying-glass"></i><span>Jump to a company, symbol or page</span><kbd>Ctrl K</kbd>
+        </button>
+        <div class="topbar-actions">
+          {% if admin %}
+          <span class="role-badge admin" title="You are signed in as the owner"><b><i class="fa-solid fa-key"></i></b><span class="role-text">Admin</span></span>
+          <a class="btn btn-quiet" href="/admin/logout" title="Sign out of the admin dashboard"><i class="fa-solid fa-arrow-right-from-bracket"></i><span>Sign out</span></a>
+          <button class="btn btn-quiet" id="btn-open-sheets-sync" title="Sync regulatory variances, timeline or prospectus links from Google Sheets / CSV">
+            <i class="fa-solid fa-table-cells"></i><span>Sheets / CSV sync</span>
+          </button>
+          <button class="btn btn-primary" id="btn-trigger-crawl" title="Run the live crawler to pull the latest IPO data, GMP quotes and listing prices">
+            <i class="fa-solid fa-arrows-rotate" id="crawl-spinner-icon"></i><span>Re-crawl</span>
+          </button>
+          {% else %}
+          <span class="role-badge" title="Read-only view. Data refreshes automatically when the owner updates it."><span class="pulse-dot"></span><span class="role-text">Live view</span></span>
+          {% endif %}
+          <div class="account-wrap">
+            <button class="account-btn" id="btn-account" aria-haspopup="menu" aria-expanded="false" aria-label="Account">
+              <span class="avatar" id="account-avatar"><i class="fa-regular fa-user"></i></span>
+              <span class="account-name" id="account-name">Sign in</span>
+              <i class="fa-solid fa-chevron-down account-caret"></i>
+            </button>
+            <div class="account-menu" id="account-menu" role="menu" hidden></div>
+          </div>
+        </div>
+      </header>
+
+      <main id="main" tabindex="-1">
+        <div id="mode-company-container" class="mode-view active">
+
+          <!-- ======================= VIEW: OVERVIEW ======================= -->
+          <section class="view active" id="view-overview" data-view="overview" aria-labelledby="h-overview">
+            <div class="hero">
+              <div class="hero-copy">
+                <div class="eyebrow" id="hero-eyebrow">Indian primary market &middot; mainboard &amp; SME</div>
+                <h1 id="h-overview">Which grey-market source <span class="hl">called the listing</span> right?</h1>
+                <p class="lede">Every live and recent IPO, with GMP forecasts from three platforms checked against the real NSE / BSE opening price. Lower error wins.</p>
+                <div class="hero-actions">
+                  <a class="btn btn-ink" href="#accuracy"><i class="fa-solid fa-crosshairs"></i> Open the accuracy lab</a>
+                  <a class="btn btn-quiet" href="#ipos">Browse IPOs <i class="fa-solid fa-arrow-right"></i></a>
+                </div>
+              </div>
+              <div class="kpi-grid" id="overview-kpis">
+                <div class="kpi skeleton"></div><div class="kpi skeleton"></div><div class="kpi skeleton"></div>
+                <div class="kpi skeleton"></div><div class="kpi skeleton"></div>
+              </div>
+            </div>
+
+            <div class="overview-grid">
+              <div class="panel panel-chart">
+                <div class="panel-head">
+                  <div>
+                    <h3>Listing-day gain vs grey-market forecast</h3>
+                    <p class="panel-sub" id="overview-listing-sub">Real NSE/BSE opening gain against the average GMP-implied gain. Click a bar to open the company.</p>
+                  </div>
+                  <div class="legend" id="legend-listing"></div>
+                </div>
+                <div class="chart-box chart-tall"><canvas id="chart-overview-listings" aria-label="Listing gain vs GMP forecast chart" role="img"></canvas></div>
+              </div>
+              <div class="panel panel-side">
+                <div class="panel-head">
+                  <div>
+                    <h3>Forecast accuracy leaderboard</h3>
+                    <p class="panel-sub">Mean absolute error of each platform's last quote vs the real listing gain. Lower is better.</p>
+                  </div>
+                </div>
+                <div id="overview-leaderboard" class="leaderboard"></div>
+              </div>
+            </div>
+
+            <div class="overview-lower">
+              <div class="panel">
+                <div class="panel-head"><div><h3>Coming up</h3><p class="panel-sub">Bidding windows, allotments, listings and anchor unlocks</p></div><a class="link-more" href="#timeline">Full calendar <i class="fa-solid fa-arrow-right"></i></a></div>
+                <ul class="event-list" id="overview-events"></ul>
+              </div>
+              <div class="panel explainer">
+                <div class="panel-head"><h3>How to read this terminal</h3></div>
+                <dl class="glossary">
+                  <div><dt>GMP</dt><dd>Grey Market Premium: the unofficial premium (₹ per share) traders quote before listing. <em>Implied gain</em> = GMP &divide; issue price.</dd></div>
+                  <div><dt>MAE</dt><dd>Mean absolute error, in percentage points, between a platform's last implied gain and the real gain at the listing-day open.</dd></div>
+                  <div><dt>Bias</dt><dd>Signed average error. Positive means the platform runs hot (too optimistic); negative means conservative.</dd></div>
+                  <div><dt>Hit rate</dt><dd>How often the platform got the direction right: listing above or below the issue price.</dd></div>
+                </dl>
+              </div>
+            </div>
+          </section>
+
+          <!-- ======================= VIEW: IPO DIRECTORY ======================= -->
+          <section class="view" id="view-ipos" data-view="ipos" aria-labelledby="h-ipos">
+            <div id="company-directory-view" class="sub-view active">
+              <div class="view-head">
+                <div>
+                  <div class="eyebrow">Company-first</div>
+                  <h2 id="h-ipos">IPO directory</h2>
+                  <p class="section-desc">Upcoming at the top, live books in the middle, listed offerings at the bottom. Click any company to open its intelligence cockpit.</p>
+                </div>
+              </div>
+              <div class="toolbar sticky-tools">
+                <div class="search-box">
+                  <i class="fa-solid fa-magnifying-glass"></i>
+                  <input type="text" id="company-search-input" placeholder="Filter by company, ticker, sector or lead manager&hellip;" aria-label="Filter offerings">
+                </div>
+                <div class="chip-group" id="directory-status-filter" role="group" aria-label="Status filter">
+                  <button class="chip active" data-status="all">All</button>
+                  <button class="chip" data-status="upcoming">Upcoming</button>
+                  <button class="chip" data-status="open">Open</button>
+                  <button class="chip" data-status="completed">Listed</button>
+                </div>
+                <div class="chip-group" id="directory-segment-filter" role="group" aria-label="Segment filter">
+                  <button class="chip active" data-seg="all">All boards</button>
+                  <button class="chip" data-seg="Mainboard">Mainboard</button>
+                  <button class="chip" data-seg="SME">SME</button>
+                </div>
+              </div>
+
+              <div class="status-section" id="section-upcoming">
+                <div class="status-section-header status-upcoming">
+                  <span class="status-icon"></span>
+                  <h3>Upcoming <span class="status-count" id="count-upcoming">(0)</span></h3>
+                  <span class="status-tip">Bidding opens shortly &middot; prospectus &amp; GMP active</span>
+                </div>
+                <div class="table-card">
+                  <table class="data-table t-upcoming-open">
+                    <thead>
+                      <tr>
+                        <th class="col-company">Company &amp; symbol</th>
+                        <th class="col-sector">Sector</th>
+                        <th class="col-segment">Board</th>
+                        <th class="col-price num">Price band</th>
+                        <th class="col-size num">Issue size</th>
+                        <th class="col-structure">Structure</th>
+                        <th class="col-date">Opens</th>
+                        <th class="col-gmp">Avg GMP</th>
+                        <th class="col-action"><span class="sr-only">Open</span></th>
+                      </tr>
+                    </thead>
+                    <tbody id="tbody-upcoming">
+                      <tr><td colspan="9" class="loading"><span class="skeleton-line"></span></td></tr>
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+
+              <div class="status-section" id="section-open">
+                <div class="status-section-header status-open">
+                  <span class="status-icon"></span>
+                  <h3>Open for bidding <span class="status-count" id="count-open">(0)</span></h3>
+                  <span class="status-tip">Active bidding window &middot; subscription coming in</span>
+                </div>
+                <div class="table-card">
+                  <table class="data-table t-upcoming-open">
+                    <thead>
+                      <tr>
+                        <th class="col-company">Company &amp; symbol</th>
+                        <th class="col-sector">Sector</th>
+                        <th class="col-segment">Board</th>
+                        <th class="col-price num">Price band</th>
+                        <th class="col-size num">Issue size</th>
+                        <th class="col-structure">Structure</th>
+                        <th class="col-date">Closes</th>
+                        <th class="col-bids">Subscribed</th>
+                        <th class="col-gmp">Avg GMP</th>
+                        <th class="col-action"><span class="sr-only">Open</span></th>
+                      </tr>
+                    </thead>
+                    <tbody id="tbody-open">
+                      <tr><td colspan="10" class="loading"><span class="skeleton-line"></span></td></tr>
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+
+              <div class="status-section" id="section-completed">
+                <div class="status-section-header status-completed">
+                  <span class="status-icon"></span>
+                  <h3>Listed <span class="status-count" id="count-completed">(0)</span></h3>
+                  <span class="status-tip" id="completed-window-tip">Secondary market traded &middot; real listing price discovered</span>
+                </div>
+                <div class="table-card">
+                  <table class="data-table">
+                    <thead>
+                      <tr>
+                        <th>Company &amp; symbol</th>
+                        <th>Sector</th>
+                        <th>Board</th>
+                        <th class="num">Issue price</th>
+                        <th>Listed on</th>
+                        <th class="num">Listing open</th>
+                        <th>Day-1 return</th>
+                        <th>GMP forecast</th>
+                        <th class="num">Issue size</th>
+                        <th><span class="sr-only">Open</span></th>
+                      </tr>
+                    </thead>
+                    <tbody id="tbody-completed">
+                      <tr><td colspan="10" class="loading"><span class="skeleton-line"></span></td></tr>
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+          </section>
+        </div>
+
+        <!-- ======================= MARKET COMPARISON VIEWS ======================= -->
+        <div id="mode-market-container" class="mode-view active">
+
+          <section id="mtab-scoreboard" class="view market-pane" data-view="accuracy" aria-labelledby="h-accuracy">
+            <div class="view-head">
+              <div>
+                <div class="eyebrow">The novelty &middot; forecast forensics</div>
+                <h2 id="h-accuracy">Accuracy lab</h2>
+                <p class="section-desc">Each platform's last GMP before listing, converted to an implied gain, against the real opening gain on NSE / BSE. MAE is in percentage points; signed bias shows whether a platform runs hot or cold. Click a platform for its full track record.</p>
+              </div>
+            </div>
+            <div class="grid-2">
+              <div class="panel panel-chart">
+                <div class="panel-head">
+                  <div><h3>Predicted vs actual listing gain</h3><p class="panel-sub">Each dot is one IPO quoted by one platform; dots on the dashed diagonal were perfect forecasts. Click a dot to open the company.</p></div>
+                  <div class="legend" id="legend-scatter"></div>
+                </div>
+                <div class="chart-box chart-tall"><canvas id="chart-accuracy-scatter" role="img" aria-label="Predicted vs actual scatter"></canvas></div>
+              </div>
+              <div class="panel panel-chart">
+                <div class="panel-head">
+                  <div><h3>Error profile by platform</h3><p class="panel-sub">Mean absolute error, percentage points (hover for bias and hit rate)</p></div>
+                </div>
+                <div class="chart-box chart-tall"><canvas id="chart-accuracy-mae" role="img" aria-label="MAE by platform"></canvas></div>
+              </div>
+            </div>
+            <div class="table-card">
+              <div class="table-caption"><strong>Source reliability index</strong><span>Ranked by mean absolute error</span></div>
+              <table class="data-table" id="market-scoreboard-table">
+                <thead>
+                  <tr>
+                    <th>Rank</th><th>Platform</th><th class="num">Sample</th><th class="num">MAE</th>
+                    <th class="num">Best error</th><th class="num">Worst error</th><th>Over-estimated</th><th>Under-estimated</th>
+                    <th class="num">Signed bias</th><th class="num">Direction hit rate</th><th>Reliability</th>
+                  </tr>
+                </thead>
+                <tbody id="market-scoreboard-tbody"></tbody>
+              </table>
+            </div>
+          </section>
+
+          <section id="mtab-gmp" class="view market-pane" data-view="heatmap" aria-labelledby="h-heatmap">
+            <div class="view-head">
+              <div>
+                <div class="eyebrow">Market comparison</div>
+                <h2 id="h-heatmap">Multi-source GMP heatmap</h2>
+                <p class="section-desc">Implied listing gain from each platform's latest quote, side by side. Wide disagreement between platforms is flagged. Click a platform for its accuracy forensics, or a company to open its cockpit.</p>
+              </div>
+              <div class="chip-group" id="heatmap-status-filter" role="group" aria-label="Status filter">
+                <button class="chip active" data-status="all">All</button>
+                <button class="chip" data-status="Upcoming">Upcoming</button>
+                <button class="chip" data-status="Open">Open</button>
+                <button class="chip" data-status="Completed">Listed</button>
+              </div>
+            </div>
+            <div class="heatmap-legend" id="heatmap-legend"></div>
+            <div class="table-card heatmap-matrix-card">
+              <table class="data-table heatmap-matrix" id="market-gmp-matrix"></table>
+            </div>
+            <div class="heatmap-grid" id="market-gmp-container"></div>
+          </section>
+
+          <section id="mtab-diffs" class="view market-pane" data-view="variance" aria-labelledby="h-variance">
+            <div class="view-head">
+              <div>
+                <div class="eyebrow">Market comparison</div>
+                <h2 id="h-variance">Regulatory variance surveillance</h2>
+                <p class="section-desc">Post-filing adjustments between the draft (DRHP) and approved (RHP) prospectus across mainboard &amp; SME offerings.</p>
+              </div>
+            </div>
+            <div class="notebooklm-container" id="diffs-notebooklm-wrapper">
+              <div class="notebooklm-sidebar">
+                <div class="notebooklm-sidebar-header">
+                  <span class="nlm-sidebar-title">Issuer filings</span>
+                  <div class="chip-group small" id="diffs-segment-filter-group">
+                    <button class="chip btn-segment-filter active" data-filter="all">All</button>
+                    <button class="chip btn-segment-filter" data-filter="Mainboard">Mainboard</button>
+                    <button class="chip btn-segment-filter" data-filter="SME">SME</button>
+                  </div>
+                </div>
+                <div class="notebooklm-search-box">
+                  <i class="fa-solid fa-magnifying-glass"></i>
+                  <input type="text" id="diffs-search-input" placeholder="Search issuers&hellip;" aria-label="Search issuers">
+                </div>
+                <div class="notebooklm-company-list" id="diffs-company-source-list"></div>
+              </div>
+              <div class="notebooklm-canvas">
+                <div class="notebooklm-canvas-header" id="diffs-canvas-header"></div>
+                <div class="notebooklm-tree-stage" id="diffs-tree-stage"></div>
+              </div>
+            </div>
+          </section>
+
+          <section id="mtab-timeline" class="view market-pane" data-view="timeline" aria-labelledby="h-timeline">
+            <div class="view-head">
+              <div>
+                <div class="eyebrow">Market comparison</div>
+                <h2 id="h-timeline">Timeline &amp; lock-in calendar</h2>
+                <p class="section-desc">Bidding windows, listings and 30 / 90-day anchor unlocks across every offering, on one calendar. Click a company name to open it.</p>
+              </div>
+            </div>
+            <div class="panel gantt-panel">
+              <div class="gantt-legend">
+                <span><i class="g-swatch g-bid"></i> Bidding window</span>
+                <span><i class="g-swatch g-wait"></i> Allotment &rarr; listing</span>
+                <span><i class="g-dot g-list"></i> Listing day</span>
+                <span><i class="g-dot g-30"></i> 30-day anchor unlock</span>
+                <span><i class="g-dot g-90"></i> 90-day anchor unlock</span>
+                <span><i class="g-today"></i> Today</span>
+              </div>
+              <div class="gantt" id="market-gantt"></div>
+            </div>
+            <div class="subsection-title"><span>Milestones by offering</span></div>
+            <div class="timeline-container" id="market-timeline-container"></div>
+          </section>
+
+          <section id="mtab-repository" class="view market-pane" data-view="filings" aria-labelledby="h-filings">
+            <div class="view-head">
+              <div>
+                <div class="eyebrow">Market comparison</div>
+                <h2 id="h-filings">Prospectus &amp; media repository</h2>
+                <p class="section-desc">Filings, statutory AV presentations and analyst media for each offering, with links you can sync from Excel or Google Sheets.</p>
+              </div>
+            </div>
+            <div class="notebooklm-container" id="repo-notebooklm-wrapper">
+              <div class="notebooklm-sidebar">
+                <div class="notebooklm-sidebar-header">
+                  <span class="nlm-sidebar-title">Offering sources</span>
+                  <div class="chip-group small" id="repo-segment-filter-group">
+                    <button class="chip btn-segment-filter active" data-filter="all">All</button>
+                    <button class="chip btn-segment-filter" data-filter="Mainboard">Mainboard</button>
+                    <button class="chip btn-segment-filter" data-filter="SME">SME</button>
+                  </div>
+                </div>
+                <div class="notebooklm-search-box">
+                  <i class="fa-solid fa-magnifying-glass"></i>
+                  <input type="text" id="repo-search-input" placeholder="Search offerings&hellip;" aria-label="Search offerings">
+                </div>
+                <div class="notebooklm-company-list" id="repo-company-source-list"></div>
+              </div>
+              <div class="notebooklm-canvas">
+                <div class="notebooklm-canvas-header" id="repo-canvas-header"></div>
+                <div class="notebooklm-tree-stage" id="repo-tree-stage"></div>
+              </div>
+            </div>
+          </section>
+
+          <section id="mtab-reports" class="view market-pane" data-view="reports" aria-labelledby="h-reports">
+            <div class="view-head">
+              <div>
+                <div class="eyebrow">Market comparison &middot; DBMS</div>
+                <h2 id="h-reports">SQL &amp; MongoDB reports</h2>
+                <p class="section-desc">Multi-table SQL aggregations, database views and a cross-engine MongoDB pipeline, each shown with its query, a chart and the result set.</p>
+              </div>
+            </div>
+            <div class="reports-selector" role="tablist" aria-label="Reports">
+              <button class="rep-btn active" data-rep="1"><b>01</b>Sector capital</button>
+              <button class="rep-btn" data-rep="2"><b>02</b>GMP error &amp; bias</button>
+              <button class="rep-btn" data-rep="3"><b>03</b>QIB demand vs listing</button>
+              <button class="rep-btn" data-rep="4"><b>04</b>Anchor lock-in exposure</button>
+              <button class="rep-btn" data-rep="5"><b>05</b>Media coverage vs returns</button>
+              <button class="rep-btn" data-rep="6"><b>06</b>Listing-day performance</button>
+              <button class="rep-btn" data-rep="7"><b>07</b>GMP divergence</button>
+            </div>
+            <div class="report-display-card">
+              <div class="report-meta">
+                <h3 id="report-title">Loading report&hellip;</h3>
+                <p id="report-desc"></p>
+              </div>
+              <div class="report-split">
+                <div class="panel panel-chart report-chart-panel" id="report-chart-panel">
+                  <div class="chart-box"><canvas id="chart-report" role="img" aria-label="Report chart"></canvas></div>
+                </div>
+                <details class="query-box" open>
+                  <summary class="query-header">
+                    <span><i class="fa-solid fa-terminal"></i> Database engine query</span>
+                    <span class="engine-badge" id="report-engine-badge">SQL</span>
+                  </summary>
+                  <button class="copy-btn" id="btn-copy-query" type="button"><i class="fa-regular fa-copy"></i> Copy</button>
+                  <pre><code id="report-query-code">-- Query definition appears here</code></pre>
+                </details>
+              </div>
+              <div class="table-card">
+                <table class="data-table" id="report-table">
+                  <thead id="report-thead"></thead>
+                  <tbody id="report-tbody"></tbody>
+                </table>
+              </div>
+            </div>
+          </section>
+        </div>
+
+        <!-- ======================= VIEW: DATA & SYNC ======================= -->
+        <section class="view" id="view-data" data-view="data" aria-labelledby="h-data">
+          <div class="view-head">
+            <div>
+              <div class="eyebrow">System</div>
+              <h2 id="h-data">Database &amp; sync</h2>
+              <p class="section-desc">What the crawler loaded on its last run, the live relational schema (tables, views, triggers) and the spreadsheet sync tools.</p>
+            </div>
+            {% if admin %}
+            <div class="doc-actions">
+              <button class="btn btn-quiet" onclick="openSheetsModal('all')"><i class="fa-solid fa-table-cells"></i> Open Sheets / CSV sync</button>
+              <a class="btn btn-quiet" href="/api/sheets/download/workbook" download><i class="fa-solid fa-file-excel"></i> Download workbook</a>
+            </div>
+            {% endif %}
+          </div>
+          <div class="data-stats" id="data-run-stats"></div>
+          {% if admin %}
+          <div class="panel" style="margin-top:18px">
+            <div class="panel-head"><div><h3>Viewer accounts</h3><p class="panel-sub" id="data-accounts-sub">People who created an account. Passwords are never shown: only one-way hashes are stored.</p></div></div>
+            <div class="table-card"><table class="data-table"><thead><tr><th>Username</th><th>Display name</th><th>Created</th><th>Last sign-in</th><th class="num">Sign-ins</th><th class="num">Watchlist</th></tr></thead><tbody id="data-accounts"></tbody></table></div>
+          </div>
+          {% endif %}
+          <div class="grid-2">
+            <div class="panel">
+              <div class="panel-head"><div><h3>Engines</h3><p class="panel-sub">Polyglot storage: relational is authoritative, MongoDB mirrors documents</p></div></div>
+              <dl class="engine-list" id="data-engines"></dl>
+              <div class="subsection-title"><span>Crawler warnings from the last run</span></div>
+              <ul class="warn-list" id="data-warnings"></ul>
+            </div>
+            <div class="panel">
+              <div class="panel-head"><div><h3>Schema objects</h3><p class="panel-sub" id="data-db-file">Tables, views and triggers present in the database</p></div></div>
+              <div class="schema-chips" id="data-tables"></div>
+              <div class="subsection-title"><span>Views &amp; triggers</span><span class="text-muted">click to show SQL</span></div>
+              <div class="schema-objects" id="data-objects"></div>
+            </div>
+          </div>
+        </section>
+      </main>
+
+      <footer class="footer">
+        <div class="footer-content">
+          <div class="footer-brand"><span class="brand-mark sm">I6</span> <strong>IPOWatch Ledger</strong> &middot; primary-market surveillance &middot; MARK6</div>
+          <p class="footer-copy">Data scraped from public sources (Chittorgarh, InvestorGain, IPOWatch, IPOPremium, NSE / BSE) for research and education. Grey-market premiums are unofficial and not investment advice.</p>
+        </div>
+      </footer>
+    </div>
+  </div>
+
+  <!-- ============================== COMPANY COCKPIT DRAWER ============================== -->
+  <div class="drawer-scrim" id="cockpit-scrim"></div>
+  <div id="company-cockpit-view" class="sub-view cockpit-drawer" role="dialog" aria-modal="true" aria-labelledby="cockpit-company-name">
+    <div class="cockpit-top-bar">
+      <button class="btn btn-quiet" id="btn-back-to-directory" aria-label="Close company cockpit">
+        <i class="fa-solid fa-xmark"></i> Close
+      </button>
+      <div class="cockpit-nav">
+        <button class="icon-btn" id="btn-cockpit-prev" title="Previous company (K)" aria-label="Previous company"><i class="fa-solid fa-chevron-up"></i></button>
+        <button class="icon-btn" id="btn-cockpit-next" title="Next company (J)" aria-label="Next company"><i class="fa-solid fa-chevron-down"></i></button>
+        <button class="icon-btn" id="btn-cockpit-link" title="Copy a link to this company" aria-label="Copy link"><i class="fa-solid fa-link"></i></button>
+        <button class="btn btn-quiet btn-sm watch-btn" id="btn-cockpit-watch" title="Add to your watchlist" aria-pressed="false"><i class="fa-regular fa-star"></i><span>Watch</span></button>
+      </div>
+    </div>
+    <div class="cockpit-scroll" id="cockpit-scroll">
+      <div class="company-header-info">
+        <div class="company-title-row">
+          <h2 id="cockpit-company-name">Company name</h2>
+        </div>
+        <div class="company-badges">
+          <span class="badge badge-outline mono" id="cockpit-symbol">SYMBOL</span>
+          <span class="badge" id="cockpit-board-badge">MAINBOARD</span>
+          <span class="badge" id="cockpit-status-badge">Status</span>
+        </div>
+        <p class="company-meta-line" id="cockpit-meta-line"></p>
+      </div>
+
+      <div class="company-metrics-strip" id="cockpit-metrics-strip">
+        <div class="metric-pill"><div class="metric-lbl">Price band</div><div class="metric-val" id="metric-price-band">--</div></div>
+        <div class="metric-pill"><div class="metric-lbl">Lot size</div><div class="metric-val" id="metric-lot-size">--</div></div>
+        <div class="metric-pill"><div class="metric-lbl">Issue size</div><div class="metric-val" id="metric-issue-size">--</div></div>
+        <div class="metric-pill"><div class="metric-lbl">Fresh / OFS</div><div class="metric-val" id="metric-fresh-ofs">--</div></div>
+        <div class="metric-pill"><div class="metric-lbl">Bidding dates</div><div class="metric-val" id="metric-dates">--</div></div>
+        <div class="metric-pill metric-accent"><div class="metric-lbl" id="metric-outcome-lbl">Avg GMP</div><div class="metric-val" id="metric-outcome">--</div></div>
+      </div>
+
+      <div class="feature-selection-bar">
+        <div class="feature-tabs" role="tablist" aria-label="Company features">
+          <button class="feat-tab-btn active" data-feat="feat-gmp" role="tab">GMP &amp; accuracy</button>
+          <button class="feat-tab-btn" data-feat="feat-analytics" role="tab">Subscription &amp; anchors</button>
+          <button class="feat-tab-btn" data-feat="feat-fundamentals" role="tab">Fundamentals</button>
+          <button class="feat-tab-btn" data-feat="feat-timeline" role="tab">Timeline &amp; lock-in</button>
+          <button class="feat-tab-btn" data-feat="feat-diffs" role="tab">Regulatory variance</button>
+          <button class="feat-tab-btn" data-feat="feat-media" role="tab">Prospectus &amp; media</button>
+        </div>
+      </div>
+
+      <div class="feature-panes-wrapper">
+        <!-- Feature 1: GMP + accuracy -->
+        <div id="feat-gmp" class="feat-pane active">
+          <div class="insight-banner">
+            <i class="fa-solid fa-bolt"></i>
+            <div>
+              <h3>Multi-source GMP with a built-in reliability benchmark</h3>
+              <p>Each platform's quote sits next to that platform's historical <strong>mean absolute error</strong> and bias against real listing prices. Click a platform name for its full forensics.</p>
+            </div>
+          </div>
+          <div class="table-card">
+            <table class="data-table" id="cockpit-gmp-table">
+              <thead>
+                <tr>
+                  <th>Platform</th>
+                  <th class="num">Quoted GMP</th>
+                  <th class="num">Est. listing price</th>
+                  <th>Est. gain</th>
+                  <th>Sentiment</th>
+                  <th class="num">Platform MAE</th>
+                  <th>Bias</th>
+                  <th>Verdict</th>
+                </tr>
+              </thead>
+              <tbody id="cockpit-gmp-tbody"></tbody>
+            </table>
+          </div>
+
+          <div class="grid-2">
+            <div class="panel panel-chart">
+              <div class="panel-head">
+                <div>
+                  <h3>GMP trajectory</h3>
+                  <p class="panel-sub" id="gmp-trend-sub">Day-by-day grey-market premium published by InvestorGain</p>
+                </div>
+                <div class="legend" id="legend-gmp-trend"></div>
+              </div>
+              <div class="chart-box"><canvas id="chart-gmp-trend" role="img" aria-label="GMP trend chart"></canvas></div>
+            </div>
+            <div class="panel panel-chart">
+              <div class="panel-head">
+                <div>
+                  <h3 id="gmp-verdict-title">Forecast vs reality</h3>
+                  <p class="panel-sub" id="gmp-verdict-sub">Each platform's implied listing gain against the real opening gain</p>
+                </div>
+              </div>
+              <div class="chart-box"><canvas id="chart-gmp-verdict" role="img" aria-label="Platform forecast vs actual chart"></canvas></div>
+            </div>
+          </div>
+
+          <div class="inline-scoreboard-toggle-bar">
+            <button class="btn-toggle-inline-scoreboard" id="btn-toggle-inline-scoreboard" onclick="toggleInlineScoreboard()">
+              <i class="fa-solid fa-crosshairs"></i>
+              <span id="toggle-scoreboard-btn-text">View Platform Forecast Accuracy Benchmark</span>
+              <i class="fa-solid fa-chevron-down" id="toggle-scoreboard-chevron"></i>
+            </button>
+          </div>
+
+          <div id="inline-scoreboard-wrapper" class="inline-scoreboard-wrapper" style="display: none;">
+            <div class="table-card">
+              <div class="table-caption"><strong>Platform forecast accuracy benchmark</strong><span>Last pre-listing GMP vs the real NSE / BSE opening gain</span></div>
+              <table class="data-table" id="cockpit-scoreboard-table">
+                <thead>
+                  <tr>
+                    <th>Rank</th><th>Platform</th><th class="num">Sample</th><th class="num">MAE</th>
+                    <th class="num">Best error</th><th class="num">Worst error</th><th>Over-estimated</th><th>Under-estimated</th>
+                    <th class="num">Direction hit rate</th><th>Verdict</th>
+                  </tr>
+                </thead>
+                <tbody id="cockpit-scoreboard-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <!-- Feature 2: Regulatory variance -->
+        <div id="feat-diffs" class="feat-pane">
+          <div class="insight-banner split">
+            <div class="banner-main">
+              <i class="fa-solid fa-code-compare"></i>
+              <div>
+                <h3>DRHP vs RHP after SEBI review</h3>
+                <p>Changes made after SEBI review for <strong id="diff-company-label">this company</strong>: capital restructuring, promoter OFS adjustments and revised disclosures.</p>
+              </div>
+            </div>
+            {% if admin %}<button class="btn btn-sync" onclick="openSheetsModal('regulatory_variances')"><i class="fa-solid fa-table-cells"></i> Edit in Sheets / CSV</button>{% endif %}
+          </div>
+          <div class="diff-grid" id="cockpit-diff-container"></div>
+        </div>
+
+        <!-- Feature 3: Timeline -->
+        <div id="feat-timeline" class="feat-pane">
+          <div class="insight-banner split">
+            <div class="banner-main">
+              <i class="fa-solid fa-timeline"></i>
+              <div>
+                <h3>Lifecycle milestones &amp; lock-in expiry</h3>
+                <p>Offering milestones and the 30-day / 90-day anchor lock-in releases that can create selling pressure.</p>
+              </div>
+            </div>
+            {% if admin %}<button class="btn btn-sync" onclick="openSheetsModal('timeline_lockin')"><i class="fa-solid fa-table-cells"></i> Edit in Sheets / CSV</button>{% endif %}
+          </div>
+          <div class="timeline-card" id="cockpit-timeline-card"></div>
+        </div>
+
+        <!-- Feature 4: Prospectus & media -->
+        <div id="feat-media" class="feat-pane">
+          <div class="insight-banner split">
+            <div class="banner-main">
+              <i class="fa-regular fa-folder-open"></i>
+              <div>
+                <h3>Official filings &amp; media</h3>
+                <p>SEBI filings, DRHP / RHP documents, anchor allocation, statutory audio-visual presentations and analyst coverage.</p>
+              </div>
+            </div>
+            {% if admin %}<button class="btn btn-sync" onclick="openSheetsModal('prospectus_media_links')"><i class="fa-solid fa-table-cells"></i> Edit in Sheets / CSV</button>{% endif %}
+          </div>
+          <div id="cockpit-media-container"></div>
+        </div>
+
+        <!-- Feature 5: Analytics -->
+        <div id="feat-analytics" class="feat-pane">
+          <div class="insight-banner">
+            <i class="fa-solid fa-chart-column"></i>
+            <div>
+              <h3>Capital structure, allocations &amp; price discovery</h3>
+              <p>Investor quotas, named anchor allotments, the bidding curve, category-wise demand and the real listing-day trading range.</p>
+            </div>
+          </div>
+          <div id="cockpit-analytics-container"></div>
+        </div>
+
+        <!-- Feature 6: Fundamentals -->
+        <div id="feat-fundamentals" class="feat-pane">
+          <div class="insight-banner">
+            <i class="fa-solid fa-building-columns"></i>
+            <div>
+              <h3>Company fundamentals from the offer document</h3>
+              <p>Restated financials, key performance indicators, valuation, shareholding, objects of the issue and broker sentiment.</p>
+            </div>
+          </div>
+          <div id="cockpit-fundamentals-container"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============================== COMMAND PALETTE ============================== -->
+  <div class="palette-backdrop" id="palette" role="dialog" aria-modal="true" aria-label="Search">
+    <div class="palette">
+      <div class="palette-input">
+        <i class="fa-solid fa-magnifying-glass"></i>
+        <input type="text" id="palette-input" placeholder="Search companies, symbols, sectors or pages&hellip;" autocomplete="off" spellcheck="false" aria-label="Search">
+        <kbd>Esc</kbd>
+      </div>
+      <ul class="palette-list" id="palette-list" role="listbox"></ul>
+      <div class="palette-foot"><span><kbd>&uarr;</kbd><kbd>&darr;</kbd> move</span><span><kbd>Enter</kbd> open</span><span><kbd>/</kbd> or <kbd>Ctrl K</kbd> anywhere</span></div>
+    </div>
+  </div>
+
+  <!-- ============================== ACCOUNT SETTINGS ============================== -->
+  <div class="modal-backdrop" id="account-modal" role="dialog" aria-modal="true" aria-labelledby="account-modal-title">
+    <div class="modal-content">
+      <div class="modal-header">
+        <div>
+          <div class="modal-title-row"><h2 id="account-modal-title">Your account</h2><span class="badge badge-outline" id="account-modal-user"></span></div>
+          <p class="text-muted" id="account-modal-sub">Stored on the server that runs this dashboard. Passwords are kept only as one-way hashes.</p>
+        </div>
+        <button class="close-btn" id="account-modal-close" aria-label="Close">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div class="sync-tabs" role="tablist">
+          <button class="feat-tab-btn active" data-acct="profile">Profile</button>
+          <button class="feat-tab-btn" data-acct="password">Password</button>
+          <button class="feat-tab-btn" data-acct="watchlist">Watchlist</button>
+          <button class="feat-tab-btn" data-acct="prefs">Preferences</button>
+          <button class="feat-tab-btn" data-acct="danger">Delete account</button>
+        </div>
+
+        <form class="acct-pane" id="acct-profile" data-pane="profile">
+          <label class="field-label" for="acct-username">Username</label>
+          <input class="field" id="acct-username" maxlength="30" autocomplete="username" spellcheck="false" autocapitalize="off">
+          <label class="field-label" for="acct-display">Display name</label>
+          <input class="field" id="acct-display" maxlength="60" autocomplete="nickname">
+          <label class="field-label" for="acct-profile-pw">Current password <span class="text-muted">(only needed to change your username)</span></label>
+          <input class="field" id="acct-profile-pw" type="password" autocomplete="current-password">
+          <dl class="engine-list acct-facts" id="acct-facts"></dl>
+          <button class="btn btn-primary btn-block" type="submit">Save profile</button>
+        </form>
+
+        <form class="acct-pane" id="acct-password" data-pane="password" hidden>
+          <label class="field-label" for="acct-pw-current">Current password</label>
+          <input class="field" id="acct-pw-current" type="password" autocomplete="current-password" required>
+          <label class="field-label" for="acct-pw-new">New password</label>
+          <input class="field" id="acct-pw-new" type="password" autocomplete="new-password" minlength="8" required>
+          <label class="field-label" for="acct-pw-new2">Repeat new password</label>
+          <input class="field" id="acct-pw-new2" type="password" autocomplete="new-password" minlength="8" required>
+          <button class="btn btn-primary btn-block" type="submit">Change password</button>
+        </form>
+
+        <div class="acct-pane" id="acct-watchlist" data-pane="watchlist" hidden>
+          <p class="text-muted" style="font-size:13px">Star any company in its cockpit to add it here.</p>
+          <ul class="watch-list" id="acct-watch-list"></ul>
+        </div>
+
+        <form class="acct-pane" id="acct-prefs" data-pane="prefs" hidden>
+          <label class="field-label" for="acct-pref-theme">Theme</label>
+          <select class="field" id="acct-pref-theme"><option value="">Follow this browser</option><option value="light">Light (Ledger paper)</option><option value="dark">Dark</option></select>
+          <label class="field-label" for="acct-pref-view">Open on</label>
+          <select class="field" id="acct-pref-view">
+            <option value="">Overview</option><option value="ipos">IPO directory</option><option value="accuracy">Accuracy lab</option>
+            <option value="heatmap">GMP heatmap</option><option value="timeline">Timeline &amp; lock-in</option><option value="reports">SQL reports</option>
+          </select>
+          <button class="btn btn-primary btn-block" type="submit">Save preferences</button>
+        </form>
+
+        <form class="acct-pane" id="acct-danger" data-pane="danger" hidden>
+          <div class="insight-banner"><i class="fa-solid fa-triangle-exclamation"></i><div><h4>Delete your account</h4><p>This removes your username, password hash, preferences and watchlist from the server. It cannot be undone.</p></div></div>
+          <label class="field-label" for="acct-del-pw">Current password</label>
+          <input class="field" id="acct-del-pw" type="password" autocomplete="current-password" required>
+          <button class="btn btn-block btn-danger" type="submit">Delete my account permanently</button>
+        </form>
+        <div class="sync-status" id="acct-status" style="display:none"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toasts -->
+  <div class="toast-stack" id="toast-stack" aria-live="polite"></div>
+
+  <!-- Platform accuracy forensics modal -->
+  <div class="modal-backdrop" id="platform-modal" role="dialog" aria-modal="true" aria-labelledby="platform-modal-title">
+    <div class="modal-content modal-content-wide">
+      <div class="modal-header">
+        <div>
+          <div class="modal-title-row">
+            <h2 id="platform-modal-title">Source accuracy forensics</h2>
+            <span class="badge" id="platform-modal-verdict">Reliability</span>
+          </div>
+          <p id="platform-modal-subtitle" class="text-muted">Historical accuracy benchmark &amp; grey-market predictive reliability audit</p>
+        </div>
+        <button class="close-btn" id="platform-modal-close" aria-label="Close">&times;</button>
+      </div>
+      <div class="modal-body" id="platform-modal-body"></div>
+    </div>
+  </div>
+
+  <!-- SEBI prospectus modal -->
+  <div class="modal-backdrop" id="prospectus-modal" role="dialog" aria-modal="true" aria-labelledby="prospectus-modal-title">
+    <div class="modal-content modal-content-wide">
+      <div class="modal-header">
+        <div>
+          <div class="modal-title-row">
+            <h2 id="prospectus-modal-title">SEBI prospectus disclosure</h2>
+            <span class="badge badge-outline mono" id="prospectus-modal-ref">SEBI/CFD/DIL/DCR/2026/01</span>
+          </div>
+          <p id="prospectus-modal-subtitle" class="text-muted">Red Herring Prospectus (RHP) &amp; Draft Prospectus (DRHP) statutory disclosures</p>
+        </div>
+        <button class="close-btn" id="prospectus-modal-close" aria-label="Close">&times;</button>
+      </div>
+      <div class="modal-body" id="prospectus-modal-body"></div>
+    </div>
+  </div>
+
+  {% if admin %}
+  <!-- Google Sheets & CSV sync modal -->
+  <div class="modal-backdrop" id="sheets-sync-modal" role="dialog" aria-modal="true" aria-labelledby="sheets-modal-title">
+    <div class="modal-content modal-content-wide">
+      <div class="modal-header">
+        <div>
+          <div class="modal-title-row">
+            <h2 id="sheets-modal-title">Google Sheets &amp; CSV sync</h2>
+            <span class="badge badge-green">Live sync engine</span>
+          </div>
+          <p class="text-muted">Sync regulatory variances, timeline &amp; lock-in expiries, and prospectus / media links into the database</p>
+        </div>
+        <button class="close-btn" id="sheets-modal-close" aria-label="Close">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div class="sync-tabs">
+          <button class="feat-tab-btn active" id="tab-sync-local" onclick="switchSyncMode('local')"><b>1</b> Local CSV files</button>
+          <button class="feat-tab-btn" id="tab-sync-url" onclick="switchSyncMode('url')"><b>2</b> Google Sheets link</button>
+          <button class="feat-tab-btn" id="tab-sync-templates" onclick="switchSyncMode('templates')"><b>3</b> Templates</button>
+        </div>
+
+        <div id="sync-panel-local" class="sync-panel">
+          <div class="insight-banner">
+            <i class="fa-solid fa-circle-info"></i>
+            <div>
+              <h4>Local spreadsheet folder: <code>mark6/data/sheets/</code></h4>
+              <p>Edit the CSV files in Excel, LibreOffice, Google Sheets or any text editor, then click <strong>Sync now</strong> to load them into the live database.</p>
+            </div>
+          </div>
+          <label class="field-label" for="select-local-sheet-type">Module to synchronise</label>
+          <select id="select-local-sheet-type" class="field">
+            <option value="all">All three sheets (recommended)</option>
+            <option value="regulatory_variances">Regulatory variance tracker (DRHP vs RHP)</option>
+            <option value="timeline_lockin">Timeline &amp; lock-in expiry milestones</option>
+            <option value="prospectus_media_links">Prospectus &amp; AV media links</option>
+          </select>
+          <button class="btn btn-primary btn-block" id="btn-trigger-local-sync"><i class="fa-solid fa-rotate"></i> Sync from local CSVs now</button>
+        </div>
+
+        <div id="sync-panel-url" class="sync-panel" style="display: none;">
+          <div class="insight-banner">
+            <i class="fa-brands fa-google-drive"></i>
+            <div>
+              <h4>Connect a published Google Sheet</h4>
+              <p>In Google Sheets: <strong>File &rarr; Share &rarr; Publish to web &rarr; choose the tab &rarr; Comma-separated values (.csv) &rarr; Publish</strong>. Paste that link here.</p>
+            </div>
+          </div>
+          <label class="field-label" for="select-url-sheet-type">Target module</label>
+          <select id="select-url-sheet-type" class="field">
+            <option value="regulatory_variances">Regulatory variance tracker</option>
+            <option value="timeline_lockin">Timeline &amp; lock-in expiry milestones</option>
+            <option value="prospectus_media_links">Prospectus &amp; AV media links</option>
+          </select>
+          <label class="field-label" for="input-google-sheets-url">Published Google Sheets CSV link</label>
+          <input type="url" id="input-google-sheets-url" class="field mono" placeholder="https://docs.google.com/spreadsheets/d/.../pub?gid=0&single=true&output=csv">
+          <button class="btn btn-primary btn-block" id="btn-trigger-url-sync"><i class="fa-solid fa-cloud-arrow-down"></i> Fetch &amp; sync from the link</button>
+        </div>
+
+        <div id="sync-panel-templates" class="sync-panel" style="display: none;">
+          <p class="text-muted">Download the pre-formatted templates to edit locally or import into Google Drive:</p>
+          <div class="template-grid">
+            <a href="/api/sheets/download/workbook" download class="doc-tile doc-tile-wide">
+              <i class="fa-solid fa-file-excel icon-green"></i>
+              <div><strong>Master Excel workbook (IPO_Intelligence_Workbook.xlsx)</strong><span>All three sheets in one formatted file: variances, timeline, document &amp; video links</span></div>
+            </a>
+            <a href="/api/sheets/template/regulatory_variances" download class="doc-tile">
+              <i class="fa-solid fa-file-csv icon-blue"></i>
+              <div><strong>regulatory_variances.csv</strong><span>Company, parameter, DRHP, RHP, change %</span></div>
+            </a>
+            <a href="/api/sheets/template/timeline_lockin" download class="doc-tile">
+              <i class="fa-solid fa-file-csv icon-amber"></i>
+              <div><strong>timeline_lockin.csv</strong><span>Symbol, milestone, date, details</span></div>
+            </a>
+            <a href="/api/sheets/template/prospectus_media_links" download class="doc-tile">
+              <i class="fa-solid fa-file-csv icon-green"></i>
+              <div><strong>prospectus_media_links.csv</strong><span>Symbol, RHP, DRHP, anchor, AV MP4, YouTube</span></div>
+            </a>
+          </div>
+        </div>
+
+        <div id="sheets-sync-status" class="sync-status" style="display: none;"></div>
+      </div>
+    </div>
+  </div>
+  {% endif %}
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+  <script>window.IPOWATCH_ADMIN = {{ 'true' if admin else 'false' }};</script>
+  <script src="/static/js/dashboard.js"></script>
+</body>
+</html>

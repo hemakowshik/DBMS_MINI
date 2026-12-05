@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Sign in · IPOWatch Ledger</title>
+  <script>
+    (function () {
+      try {
+        var t = localStorage.getItem("ipowatch-theme");
+        if (t === "light" || t === "dark") document.documentElement.setAttribute("data-theme", t);
+      } catch (e) {}
+    })();
+  </script>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23e4f222'/%3E%3Ctext x='16' y='21.5' font-family='monospace' font-size='14' font-weight='700' text-anchor='middle' fill='%230c0a08'%3EI6%3C/text%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Geist:wght@300;400;500;600;700&family=Geist+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+  <link rel="stylesheet" href="/static/css/style.css">
+</head>
+<body>
+  <div class="grain" aria-hidden="true"></div>
+  <div class="login-wrap">
+    <section class="login-art">
+      <a class="brand" href="/"><span class="brand-mark">I6</span><span class="brand-text"><span class="brand-name">IPOWatch</span><span class="brand-sub">Ledger &middot; MARK6</span></span></a>
+      <div>
+        <h1>Track the IPOs you care about. <span>Keep your own watchlist.</span></h1>
+        <p>A free account saves a watchlist of companies and your display preferences. Just a username and a password: no email, no phone number. Your password is stored only as a one-way hash, so nobody can read it.</p>
+      </div>
+      <p class="mono" style="font-size:12px">You can also keep browsing without an account.</p>
+    </section>
+    <section class="login-form-col">
+      <div class="login-form">
+        <div class="chip-group" role="tablist" aria-label="Sign in or create account" style="align-self:flex-start;margin-bottom:18px">
+          <button class="chip active" id="tab-signin" role="tab" type="button">Sign in</button>
+          <button class="chip" id="tab-signup" role="tab" type="button">Create account</button>
+        </div>
+        <form id="auth-form" novalidate>
+          <h2 id="auth-title">Welcome back</h2>
+          <p class="text-muted" id="auth-sub" style="font-size:13px">Sign in with your username and password.</p>
+          <label class="field-label" for="auth-username">Username</label>
+          <input class="field" id="auth-username" name="username" type="text" autocomplete="username" required minlength="3" maxlength="30" pattern="[A-Za-z0-9_.\-]{3,30}" spellcheck="false" autocapitalize="off">
+          <div id="display-wrap" hidden>
+            <label class="field-label" for="auth-display">Display name <span class="text-muted">(optional)</span></label>
+            <input class="field" id="auth-display" name="display_name" type="text" maxlength="60" autocomplete="nickname">
+          </div>
+          <label class="field-label" for="auth-password">Password</label>
+          <div style="position:relative">
+            <input class="field" id="auth-password" name="password" type="password" autocomplete="current-password" required minlength="8" maxlength="128" style="padding-right:44px">
+            <button type="button" class="icon-btn" id="toggle-pw" aria-label="Show password" style="position:absolute;right:4px;top:3px"><i class="fa-regular fa-eye"></i></button>
+          </div>
+          <p class="text-muted" id="pw-hint" style="font-size:12px;margin-top:6px" hidden>At least 8 characters.</p>
+          <button class="btn btn-primary btn-block" type="submit" id="auth-submit">Sign in</button>
+          <div class="login-error" role="alert" id="auth-error"></div>
+        </form>
+        <a class="login-back" href="/">Continue without an account</a>
+      </div>
+    </section>
+  </div>
+  <script>
+    (function () {
+      var mode = location.hash === "#create" ? "signup" : "signin";
+      var $ = function (id) { return document.getElementById(id); };
+      function setMode(m) {
+        mode = m;
+        var up = m === "signup";
+        $("tab-signin").classList.toggle("active", !up);
+        $("tab-signup").classList.toggle("active", up);
+        $("auth-title").textContent = up ? "Create your account" : "Welcome back";
+        $("auth-sub").textContent = up ? "Pick a username and a password. That's all." : "Sign in with your username and password.";
+        $("auth-submit").textContent = up ? "Create account" : "Sign in";
+        $("display-wrap").hidden = !up;
+        $("pw-hint").hidden = !up;
+        $("auth-password").setAttribute("autocomplete", up ? "new-password" : "current-password");
+        $("auth-error").textContent = "";
+        history.replaceState(null, "", up ? "#create" : "#signin");
+      }
+      $("tab-signin").onclick = function () { setMode("signin"); };
+      $("tab-signup").onclick = function () { setMode("signup"); };
+      $("toggle-pw").onclick = function () {
+        var f = $("auth-password"), show = f.type === "password";
+        f.type = show ? "text" : "password";
+        this.setAttribute("aria-label", show ? "Hide password" : "Show password");
+        this.innerHTML = show ? '<i class="fa-regular fa-eye-slash"></i>' : '<i class="fa-regular fa-eye"></i>';
+      };
+      $("auth-form").addEventListener("submit", function (e) {
+        e.preventDefault();
+        var body = { username: $("auth-username").value.trim(), password: $("auth-password").value };
+        if (mode === "signup") body.display_name = $("auth-display").value.trim();
+        if (!/^[A-Za-z0-9_.\-]{3,30}$/.test(body.username)) { $("auth-error").textContent = "Username must be 3-30 characters: letters, numbers, dot, dash or underscore."; return; }
+        if (body.password.length < 8) { $("auth-error").textContent = "Password must be at least 8 characters."; return; }
+        var btn = $("auth-submit"); btn.disabled = true;
+        fetch(mode === "signup" ? "/api/account/register" : "/api/account/login", {
+          method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body), credentials: "same-origin"
+        }).then(function (r) { return r.json(); }).then(function (d) {
+          if (d.status === "success") { location.href = "/"; return; }
+          $("auth-error").textContent = d.message || "Something went wrong.";
+        }).catch(function () { $("auth-error").textContent = "The server could not be reached."; })
+          .finally(function () { btn.disabled = false; });
+      });
+      setMode(mode);
+    })();
+  </script>
+</body>
+</html>

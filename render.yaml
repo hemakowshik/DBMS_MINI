@@ -1,7 +1,19 @@
 services:
   - type: web
-    name: ipowatch-terminal-mark4
+    name: ipowatch-terminal-mark6
     env: python
     buildCommand: pip install -r requirements.txt
-    startCommand: gunicorn wsgi:app --bind 0.0.0.0:$PORT
+    startCommand: gunicorn wsgi:app --bind 0.0.0.0:$PORT --workers 1 --threads 4 --timeout 180
     plan: free
+    envVars:
+      - key: PYTHON_VERSION
+        value: "3.11.9"
+      # Owner console (/admin). Set the value in the Render dashboard: never commit it.
+      - key: ADMIN_USERNAME
+        value: admin
+      - key: ADMIN_PASSWORD
+        sync: false
+      - key: SECRET_KEY
+        generateValue: true
+      - key: SESSION_COOKIE_SECURE
+        value: "true"

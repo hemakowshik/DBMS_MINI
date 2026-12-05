@@ -1,0 +1,6 @@
+.env
+__pycache__/
+*.pyc
+database/accounts.db
+database/accounts.db-*
+PROGRESS.md

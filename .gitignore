@@ -42,3 +42,4 @@ mark5.tar.gz
 mark6/.env
 mark6/database/accounts.db
 mark6/database/accounts.db-*
+mark6/.env.local

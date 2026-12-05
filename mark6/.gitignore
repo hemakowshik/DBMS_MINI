@@ -4,3 +4,9 @@ __pycache__/
 database/accounts.db
 database/accounts.db-*
 PROGRESS.md
+.neon
+node_modules/
+.env.local
+.env.*.local
+node_modules/
+.neon

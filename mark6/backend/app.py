@@ -79,6 +79,12 @@ def admin_dashboard():
     return render_template("index.html", admin=True)
 
 
+@app.route("/admin/login", methods=["GET"])
+def admin_login_page_redirect():
+    # Someone opened /admin/login directly: show the sign-in page.
+    return redirect("/admin")
+
+
 @app.route("/admin/login", methods=["POST"])
 def admin_login():
     ip = request.headers.get("X-Forwarded-For", request.remote_addr or "?").split(",")[0].strip()
@@ -1286,6 +1292,11 @@ def handle_exception(e):
     if request.path.startswith("/api/"):
         print(f"[API ERROR] {request.path}: {e}")
         return jsonify({"status": "error", "message": str(e)}), 200
+    # MARK6: let normal HTTP errors (404 not found, 405 wrong method) through
+    # instead of turning every mistyped address into a 500 server error.
+    from werkzeug.exceptions import HTTPException
+    if isinstance(e, HTTPException):
+        return e
     raise e
 
 if __name__ == "__main__":

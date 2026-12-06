@@ -101,6 +101,15 @@ SQL / MongoDB reports and Google Sheets / CSV sync.
 - The app uses the pooled `DATABASE_URL` for requests and `DATABASE_URL_UNPOOLED` only to
   create tables, as the Neon Postgres skill recommends.
 
+### Market data survives restarts
+The pages, reports and crawler still use the SQLite market database. When
+`DATABASE_URL` is set, `backend/market_store.py` saves a compressed copy of it to Neon
+(table `market_db_snapshots`, newest 5 kept) after every crawl, spreadsheet sync or new
+offering. On startup the server restores the newest copy before serving pages, so a Render
+restart or redeploy no longer reverts to the copy in GitHub. If the local file has changes
+Neon doesn't (for example a crawl made offline), it is uploaded instead of overwritten.
+Owner tools lists the saved copies.
+
 ### Crawler
 `crawler/ipo_crawler.py` is byte-identical to MARK5. One fix in `data_transformer.py`:
 GMP boards drop an IPO shortly after it lists, so a platform could vanish from the accuracy

@@ -1984,6 +1984,13 @@ function loadDataView() {
     const warns = run.warnings || [];
     $("data-warnings").innerHTML = warns.length ? warns.map((w) => `<li>${esc(w)}</li>`).join("") : `<li class="ok">No warnings: every source answered on the last run.</li>`;
   }).catch((err) => { $("data-run-stats").innerHTML = `<div class="empty-state" style="grid-column:1/-1">Status unavailable: ${esc(err.message)}</div>`; });
+  getJSON("/api/admin/market-store").then((m) => {
+    const ul = $("data-snapshots");
+    if (!ul) return;
+    if (!m.enabled) { ul.innerHTML = `<li>Not connected: set DATABASE_URL so crawls survive restarts.</li>`; return; }
+    if (m.error) { ul.innerHTML = `<li>Neon could not be reached (${esc(m.error)}).</li>`; return; }
+    ul.innerHTML = (m.snapshots || []).map((s, i) => `<li class="${i === 0 ? "ok" : ""}">${i === 0 ? "<b>Latest</b> · " : ""}${esc(s.saved_at)} · ${esc(s.reason || "update")} · ${s.size_kb} KB</li>`).join("") || `<li>No snapshot saved yet.</li>`;
+  }).catch(() => {});
 }
 
 // =====================================================================

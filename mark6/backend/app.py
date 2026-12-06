@@ -20,6 +20,7 @@ from .db_nosql import (
 )
 from . import reports
 from .accounts import accounts_bp
+from . import market_store
 
 app = Flask(
     __name__,
@@ -111,12 +112,24 @@ def admin_logout():
     return redirect("/")
 
 
+@app.route("/api/admin/market-store")
+@admin_required
+def api_admin_market_store():
+    """Owner-only: the market-data snapshots kept in Neon."""
+    return jsonify(market_store.status())
+
+
 @app.route("/api/admin/session")
 def api_admin_session():
     return jsonify({"admin": is_admin(), "user": session.get("user")})
 
 def ensure_database_initialized():
     """Auto-bootstraps database on Render / container startup if missing or empty."""
+    # AIIPO: pull the newest market data saved in Neon before anything reads the file
+    try:
+        print(f"[MARKET STORE] Startup: {market_store.restore_latest()}")
+    except Exception as e:
+        print(f"[MARKET STORE] Startup restore notice: {type(e).__name__}: {e}")
     db_file = config.SQLITE_DB_PATH
     needs_init = False
     if not os.path.exists(db_file) or os.path.getsize(db_file) == 0:
@@ -161,6 +174,7 @@ def ensure_database_initialized():
             except Exception:
                 from crawler.data_transformer import ingest_live_market_data
             ingest_live_market_data()
+            market_store.save_snapshot("startup crawl")
         except Exception as e:
             print(f"[STARTUP WARN] Auto-bootstrap notice: {e}")
 
@@ -1063,6 +1077,7 @@ def api_sheets_sync():
             results["updated"] += media_cnt
             results["messages"].append(f"Synchronized {media_cnt} statutory filing and media links.")
 
+        market_store.save_snapshot_async("sheet sync")
         return jsonify({
             "status": "success",
             "message": " & ".join(results["messages"]) if results["messages"] else "No records changed.",
@@ -1097,6 +1112,7 @@ def api_crawl_refresh():
                 from crawler.data_transformer import ingest_live_market_data
 
         count = ingest_live_market_data()
+        market_store.save_snapshot_async("owner crawl")
         LAST_CRAWL_TIMESTAMP = str(datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S IST"))
 
         if not count:
@@ -1196,6 +1212,7 @@ def api_ipo_create():
                 open_date, close_date, status, status_order
             ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1)
         """, (sym, name, sector, isin, min_p, max_p, lot, val, fresh, ofs, open_d, close_d, status))
+        market_store.save_snapshot_async("new offering")
         return jsonify({
             "status": "success",
             "message": f"Successfully created offering {sym} - {name} with verified collar ₹{min_p}-₹{max_p}."

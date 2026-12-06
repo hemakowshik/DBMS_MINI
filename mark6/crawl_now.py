@@ -52,4 +52,9 @@ def print_live_summary():
 if __name__ == "__main__":
     print("[INIT] Starting live market crawler pipeline...")
     ingest_live_market_data()
+    try:
+        from backend import market_store
+        market_store.save_snapshot("terminal crawl")
+    except Exception as e:
+        print(f"[MARKET STORE] notice: {e}")
     print_live_summary()

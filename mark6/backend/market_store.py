@@ -184,3 +184,65 @@ def status():
             {"id": r[0], "saved_at": r[1].strftime("%Y-%m-%d %H:%M:%S UTC"), "reason": r[2], "size_kb": round(r[3] / 1024)} for r in rows]}
     except Exception as e:
         return {"enabled": True, "error": type(e).__name__}
+
+
+# --------------------------------------------------------------------------
+# Small key/value settings (auto-crawl switch etc.) that must survive restarts.
+# Neon table app_settings when connected, else a local JSON file.
+# --------------------------------------------------------------------------
+_SETTINGS_SCHEMA = """CREATE TABLE IF NOT EXISTS app_settings (
+    key        TEXT PRIMARY KEY,
+    value      TEXT,
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+)"""
+_SETTINGS_FILE = os.path.join(os.path.dirname(config.SQLITE_DB_PATH), "app_settings.json")
+
+
+def _local_settings():
+    import json
+    try:
+        with open(_SETTINGS_FILE, encoding="utf-8") as fh:
+            return json.load(fh)
+    except (OSError, ValueError):
+        return {}
+
+
+def get_settings(keys):
+    """Return {key: value or None} for the given keys."""
+    out = {k: None for k in keys}
+    if ENABLED:
+        try:
+            with _connect() as conn:
+                conn.execute(_SETTINGS_SCHEMA)
+                for k, v in conn.execute("SELECT key, value FROM app_settings WHERE key = ANY(%s)", (list(keys),)).fetchall():
+                    out[k] = v
+            return out
+        except Exception as e:
+            print(f"[SETTINGS] Neon read notice: {type(e).__name__}")
+    local = _local_settings()
+    for k in keys:
+        out[k] = local.get(k)
+    return out
+
+
+def set_settings(values):
+    """Upsert {key: value} pairs."""
+    if ENABLED:
+        try:
+            with _connect() as conn:
+                conn.execute(_SETTINGS_SCHEMA)
+                for k, v in values.items():
+                    conn.execute("""INSERT INTO app_settings (key, value, updated_at) VALUES (%s, %s, now())
+                                    ON CONFLICT (key) DO UPDATE SET value = excluded.value, updated_at = now()""", (k, None if v is None else str(v)))
+            return True
+        except Exception as e:
+            print(f"[SETTINGS] Neon write notice: {type(e).__name__}")
+    import json
+    local = _local_settings()
+    local.update({k: (None if v is None else str(v)) for k, v in values.items()})
+    try:
+        with open(_SETTINGS_FILE, "w", encoding="utf-8") as fh:
+            json.dump(local, fh, indent=2)
+        return True
+    except OSError:
+        return False

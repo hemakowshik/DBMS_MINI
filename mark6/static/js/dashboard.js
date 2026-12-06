@@ -1984,6 +1984,7 @@ function loadDataView() {
     const warns = run.warnings || [];
     $("data-warnings").innerHTML = warns.length ? warns.map((w) => `<li>${esc(w)}</li>`).join("") : `<li class="ok">No warnings: every source answered on the last run.</li>`;
   }).catch((err) => { $("data-run-stats").innerHTML = `<div class="empty-state" style="grid-column:1/-1">Status unavailable: ${esc(err.message)}</div>`; });
+  loadAutoCrawl();
   getJSON("/api/admin/market-store").then((m) => {
     const ul = $("data-snapshots");
     if (!ul) return;
@@ -2200,3 +2201,37 @@ function loadAdminAccounts() {
       || `<tr><td colspan="6" class="empty">No one has created an account yet.</td></tr>`;
   }).catch(() => {});
 }
+
+// Owner-only: automatic crawl switch
+function paintAutoCrawl(st) {
+  const sw = $("auto-crawl-switch");
+  if (!sw) return;
+  sw.setAttribute("aria-checked", String(!!st.enabled));
+  $("auto-crawl-state").textContent = st.enabled ? "On" : "Off";
+  $("auto-crawl-interval").value = String(st.interval_hours || 24);
+  const parts = [];
+  if (st.running) parts.push("A crawl is running now.");
+  parts.push(st.last_crawl_at ? `Last crawl ${st.last_crawl_at}.` : "No crawl recorded yet.");
+  if (st.enabled) parts.push(st.next_due_at ? `Next one after ${st.next_due_at}, on the first visit.` : "Next one on the first visit.");
+  else parts.push("Off: data only changes when you press Re-crawl.");
+  if (st.last_auto_crawl_at) parts.push(`Last automatic run ${st.last_auto_crawl_at} (${st.last_auto_result || "?"}).`);
+  parts.push(`Setting saved in ${st.persisted_in}.`);
+  $("auto-crawl-sub").textContent = parts.join(" ");
+}
+function loadAutoCrawl() {
+  if (!IS_ADMIN || !$("auto-crawl-switch")) return;
+  getJSON("/api/admin/auto-crawl").then(paintAutoCrawl).catch(() => {});
+}
+function saveAutoCrawl(body) {
+  const sw = $("auto-crawl-switch");
+  sw.disabled = true;
+  postJSON("/api/admin/auto-crawl", body).then((st) => {
+    if (st.status !== "success") throw new Error(st.message);
+    paintAutoCrawl(st);
+    toast(st.enabled ? "Automatic crawl on" : "Automatic crawl off", st.enabled ? `Every ${st.interval_hours} hours.${st.running ? " Starting one now." : ""}` : "Data changes only when you press Re-crawl.", "ok");
+  }).catch((err) => toast("Could not save", err.message, "err")).finally(() => { sw.disabled = false; });
+}
+document.addEventListener("DOMContentLoaded", () => {
+  $("auto-crawl-switch")?.addEventListener("click", () => saveAutoCrawl({ enabled: $("auto-crawl-switch").getAttribute("aria-checked") !== "true" }));
+  $("auto-crawl-interval")?.addEventListener("change", (e) => saveAutoCrawl({ interval_hours: Number(e.target.value) }));
+});

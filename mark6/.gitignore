@@ -12,3 +12,4 @@ node_modules/
 .neon
 database/.market_snapshot
 database/*.restore
+database/app_settings.json

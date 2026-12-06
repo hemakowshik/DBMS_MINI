@@ -21,6 +21,7 @@ from .db_nosql import (
 from . import reports
 from .accounts import accounts_bp
 from . import market_store
+from . import auto_crawl
 
 app = Flask(
     __name__,
@@ -1094,6 +1095,8 @@ def api_sheets_sync():
 def api_crawl_refresh():
     """Triggers on-demand live crawler pipeline and refreshes live database."""
     global LAST_CRAWL_TIMESTAMP
+    if not auto_crawl.crawl_lock.acquire(blocking=False):
+        return jsonify({"status": "error", "message": "A crawl is already running (automatic or another tab). Try again in a few minutes."}), 200
     try:
         import importlib
         try:
@@ -1112,6 +1115,8 @@ def api_crawl_refresh():
                 from crawler.data_transformer import ingest_live_market_data
 
         count = ingest_live_market_data()
+        if count:
+            auto_crawl.mark_crawled()
         market_store.save_snapshot_async("owner crawl")
         LAST_CRAWL_TIMESTAMP = str(datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S IST"))
 
@@ -1133,6 +1138,53 @@ def api_crawl_refresh():
             "status": "error",
             "message": f"Live crawler execution notice: {str(e)}"
         }), 200
+    finally:
+        auto_crawl.crawl_lock.release()
+
+
+def _load_ingest():
+    try:
+        from crawler.data_transformer import ingest_live_market_data
+    except Exception:
+        from ..crawler.data_transformer import ingest_live_market_data
+    return ingest_live_market_data()
+
+
+def _auto_crawl_done(count):
+    global LAST_CRAWL_TIMESTAMP
+    if count:
+        LAST_CRAWL_TIMESTAMP = str(datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S IST"))
+
+
+@app.before_request
+def _auto_crawl_hook():
+    # Cheap: reads the switch at most every 10 minutes, never blocks the request.
+    if request.path.startswith("/static/") or request.path == "/favicon.ico":
+        return None
+    try:
+        auto_crawl.maybe_trigger(_load_ingest, _auto_crawl_done)
+    except Exception as e:
+        print(f"[AUTO CRAWL] check notice: {type(e).__name__}")
+    return None
+
+
+@app.route("/api/admin/auto-crawl", methods=["GET", "POST"])
+@admin_required
+def api_admin_auto_crawl():
+    """Owner-only: read or change the automatic crawl switch."""
+    if request.method == "POST":
+        d = request.get_json(silent=True) or {}
+        try:
+            st = auto_crawl.configure(
+                enabled=bool(d["enabled"]) if "enabled" in d else None,
+                interval_hours=d.get("interval_hours"))
+        except (ValueError, TypeError) as e:
+            return jsonify({"status": "error", "message": str(e)}), 400
+        if st["enabled"]:
+            auto_crawl.maybe_trigger(_load_ingest, _auto_crawl_done, force_check=True)
+            st = auto_crawl.status()
+        return jsonify({"status": "success", **st})
+    return jsonify(auto_crawl.status())
 
 
 

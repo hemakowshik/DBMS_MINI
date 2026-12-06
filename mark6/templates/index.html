@@ -487,6 +487,23 @@
             </div>
           </div>
           <div class="data-stats" id="data-run-stats"></div>
+          <div class="panel auto-crawl-panel" style="margin-top:18px">
+            <div class="auto-crawl-row">
+              <div>
+                <h3>Automatic crawl</h3>
+                <p class="panel-sub" id="auto-crawl-sub">When on, the first visit after the interval quietly refreshes the data in the background.</p>
+              </div>
+              <div class="auto-crawl-controls">
+                <label class="field-label" for="auto-crawl-interval" style="margin:0">Every</label>
+                <select class="field" id="auto-crawl-interval" style="width:auto">
+                  <option value="6">6 hours</option><option value="12">12 hours</option><option value="24" selected>24 hours</option>
+                  <option value="48">2 days</option><option value="72">3 days</option>
+                </select>
+                <button class="switch" id="auto-crawl-switch" role="switch" aria-checked="false" aria-label="Automatic crawl"><span></span></button>
+                <b class="switch-label" id="auto-crawl-state">Off</b>
+              </div>
+            </div>
+          </div>
           <div class="grid-2">
             <div class="panel">
               <div class="panel-head"><div><h3>Last crawl</h3><p class="panel-sub" id="data-last-crawl">When the crawler last ran and whether every source answered</p></div></div>

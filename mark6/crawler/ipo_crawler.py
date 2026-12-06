@@ -342,15 +342,33 @@ def fetch_ipopremium_quotes():
         return idx
     for t in soup.find_all('table'):
         rows = table_rows(t)
-        if not rows or not any('gmp' in h.lower() for h in rows[0]):
+        if not rows:
             continue
-        gmp_col = next(i for i, h in enumerate(rows[0]) if 'gmp' in h.lower())
+        head = [h.lower() for h in rows[0]]
+        if any('gmp' in h for h in head):
+            gmp_col = next(i for i, h in enumerate(head) if 'gmp' in h)
+            for cells in rows[1:]:
+                if len(cells) <= gmp_col:
+                    continue
+                gmp = parse_gmp_value(cells[gmp_col])
+                if gmp is not None:
+                    idx.add(cells[0], {'gmp': gmp})
+            continue
+        # MARK6: IPOPremium renamed its GMP column to "Unlisted Price", which is the
+        # expected listing price (issue price + GMP). GMP = unlisted price - upper band.
+        u_col = next((i for i, h in enumerate(head) if 'unlisted' in h), None)
+        b_col = next((i for i, h in enumerate(head) if 'price band' in h or h.startswith('price')), None)
+        if u_col is None or b_col is None or u_col == b_col:
+            continue
         for cells in rows[1:]:
-            if len(cells) <= gmp_col:
+            if len(cells) <= max(u_col, b_col):
                 continue
-            gmp = parse_gmp_value(cells[gmp_col])
-            if gmp is not None:
-                idx.add(cells[0], {'gmp': gmp})
+            unlisted = num(cells[u_col])
+            band = [v for v in (num(p) for p in re.split(r'[–—-]', cells[b_col])) if v]
+            if not unlisted or not band:
+                continue          # '-' (not quoted yet) or price band not announced
+            name = re.sub(r'\s*\((?:[^)]*)\)\s*', ' ', cells[0]).strip()
+            idx.add(name, {'gmp': round(unlisted - max(band), 2)})
     return idx
 
 

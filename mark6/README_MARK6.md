@@ -111,15 +111,22 @@ Neon doesn't (for example a crawl made offline), it is uploaded instead of overw
 Owner tools lists the saved copies.
 
 ### Crawler
-`crawler/ipo_crawler.py` is byte-identical to MARK5. One fix in `data_transformer.py`:
+`crawler/ipo_crawler.py` matches MARK5 except the IPOPremium column fix below. One fix in `data_transformer.py`:
 GMP boards drop an IPO shortly after it lists, so a platform could vanish from the accuracy
 benchmark. MARK6 falls back to that platform's last quote in the persistent
 `gmp_snapshot_log` (preferring one captured on or before listing day), which keeps all three
 platforms benchmarked.
 
-Known source change: IPOPremium now loads its GMP table through a signed AJAX request, so
-the live IPOPremium board currently returns no quotes. Its historical quotes still feed the
-benchmark through the snapshot log.
+IPOPremium renamed its GMP column to "Unlisted Price" (the expected listing price). The
+crawler now reads that public column and converts it back to GMP (unlisted price minus the
+upper price band), so IPOPremium is a live source again.
+
+### Automatic crawl (owner switch)
+Owner tools has an **Automatic crawl** switch, Off by default, with an interval of 6 hours
+to 3 days. When On and the data is older than the interval, the next visit to the site
+starts one background crawl (free hosts sleep, so no external scheduler is needed). The
+switch is stored in Neon so it survives restarts, and owner and automatic crawls never
+run at the same time.
 
 ---
 
